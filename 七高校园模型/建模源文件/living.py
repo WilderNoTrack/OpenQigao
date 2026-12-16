@@ -36,56 +36,12 @@ def housingwing(name,x,y,w,d,levels=6,rot=0,international=False,showroom=False):
   if showroom or international:
    box('cc2',0,-.4,height+2.49,10.4,4.24,.36)
    roofkit(.12,0,height+2.67,3)
-def bed():
- with mesh('寝室｜单元床架',asset=True):
-  for x in [-.482,.482]:
-   for y in [-1.029,1.029]:cyl('silver',x,y,0,.031,2.01,n=7)
-   rail((x,-1.02,1.65),(x,.53,1.65),.36,.81,'silver',.025,0,cap=.032)
-  box('silver',0,0,1.61,1.01,2.112,.094)
-  box('drape',0,0,1.735,.95,2.045,.149)
-  box('drape2',0,.824,1.839,.897,.367,.135)
-  box('schoolblue',0,-.706,1.895,.886,.59,.213)
-  for x in [-.454,.46]:beam('silver',(x,-1.01,1.66),(x,-1.,2.45),.031)
-  box('ivory',0,-1.006,2.52,.99,.071,.14)
-def dormsample():
- bed()
- with mesh('六人寝室｜一间陈设示意',-156,111.65,.29):
-  # four upper bunks, two lower bunks; desk run and overhead shelving on the other side
-  box('ivorypath',0,0,.015,3.81,6.22,.062)
-  box('ivory',0,0,3.35,3.81,6.22,.12)
-  for s in [-1,1]:
-   box('paper',1.84*s,0,1.71,.13,6.1,3.4)
-   box('paper',0,3.11*s,1.71,3.8,.14,3.4)
-   box('striplight',0,1.3*s,3.218,.25,1.23,.076)
-   area_light(0,1.07*s,3.19,64,1.76,label='寝室顶灯')
-  window(0,2.91,1.01,1.68,1.84,3,'frame','glass3',transom=.22)
-  ac(0,2.754,3.026,1.12)
-  for y in (-1.87,.36):
-   for s in [-1,1]:
-    for k in [-.23,.19]:cyl('silver',.74*s,y+k+.62,.03,.018,1.56,n=6)
-    for k in range(5):
-     box('silver',.74*s,y+.61,.28+k*.276,.054,.411,.029)
-   base('ash',1.287,y,.05,1,2.12,.31)
-   box('drape',1.31,y,.414,.93,2.035,.127)
-   box('drape2',1.31,y+.844,.552,.86,.36,.165)
-   box('maple',-1.29,y,.748,.88,2.09,.079)
-   box('ash',-1.593,y,1.246,.258,2.04,.035)
-   for u in [-.967,0,.969]:box('ash',-1.59,y+u,1.16,.31,.049,.742)
-   box('oak',-.77,y,.482,.381,.434,.06)
-   for j in (-.17,.17):box('ironLight',-.77,y+j,.25,.32,.035,.431)
-   for j in range(5):box(rng.choice(['navy','crimson','teal','maple']),-1.552,y-.75+j*.052,1.366,.154,.041,.212)
-  for s in [-1,1]:
-   box('ash',s*1.31,2.14,1.023,.813,1.129,2.01)
-   for v in [-1,1]:
-    box('maple',s*.891,2.14+v*.273,1.06,.074,.53,1.91)
-    box('silver',s*.836,2.14+v*.097,1.09,.046,.052,.195)
- for y in [-1.87,.36]:
-  for s in [-1,1]:put('寝室｜单元床架',-156+s*1.28,111.65+y,.34)
- cam('23 寝室陈设示意',(-156,108.79,1.85),(-156,113.54,1.74),19)
 def dorms():
  from residences import residences
  residences()
- dormsample()
+ from dormplan import furnished_dorms
+ from roomkit import legacy_stream
+ with legacy_stream(17):furnished_dorms()
  from shops import shops
  shops()
 def international():

@@ -12,6 +12,9 @@
 | details.py、bays.py、palette.py | 文字轮廓、窗格、墙面、楼梯、栏板、屋顶和基本材质 |
 | central.py、avenue.py | 明德楼、格致楼、天井、南门、主轴、长廊 |
 | academy.py、interiors.py | 三大书院、普通教室、阶梯教室、钢琴厅和校史馆 |
+| skywalks.py、walkdesign.py | 跨院连廊、四楼露台、端厅和导览采样线。楼层索引从 0 开始 |
+| roomkit.py、plant_audit.py | 教室变体、房间索引与窗外树冠修整 |
+| dormplan.py、bedrooms.py、dormpaths.py | 寝室布局与陈设、公共走廊、楼梯和动线 |
 | schoolstairs.py、openings.py | 书院折返梯的闭合踏步剖面、平台、栏杆、门洞及开扇 |
 | gymnasium.py | 体育馆两个外门、门厅、西廊、两道内门、球场和看台 |
 | residences.py、shops.py、dining.py | 双苑前场、门厅、超市店面和店内陈设、知辛堂东面与中庭 |
@@ -22,7 +25,8 @@
 | cameras.json | 8 台由航拍反求的参考相机，四元数按 w、x、y、z 排列 |
 | doorcams.json | 4 个从地面视频反求的机位，按 85 至 88 帧排列 |
 | verify_walk.py、courses.py | 检查踏步、平台、门槛与路线。通过后写出 viewer/routes.json |
-| verify_saved.py | 在 Blender 重开主场景或导入 GLB 后，分别检查 14 条路线 |
+| verify_rooms.py、verify_volume.py | 检查房间过道净空及精细和轻量几何中的穿插 |
+| verify_saved.py | 在 Blender 重开主场景或导入 GLB 后，分别检查 26 条路线 |
 | export.py | 标准 GLB 和离线查看器的数据。GLB 的根节点转换成 +Y 朝上 |
 | viewer | Three.js 查看器源代码、反馈入口和单文件打包工具 |
 | verify.py | 在 Blender 后台检查重开后的场景或重新导入的 GLB |
@@ -35,23 +39,26 @@
 python -m pip install -r requirements.txt
 python -X utf8 make.py
 python -X utf8 verify_walk.py --all
+python -X utf8 verify_rooms.py
+python -X utf8 verify_volume.py
+python -X utf8 verify_volume.py --lite
 python -X utf8 export.py
 ```
 
 Blender 后台使用其安装目录中的可执行文件。下方以已将 Blender 添加到 PATH 的环境为例。只读检查不会重存模型。
 
 ```powershell
-blender -b --factory-startup --python-exit-code 2 -P blender_scene.py -- check save 成都七中高新校区_修订版.blend
-blender -b --factory-startup "../成都七中高新校区_修订版.blend" --python-exit-code 2 -P verify.py
+blender -b --factory-startup --python-exit-code 2 -P blender_scene.py -- check save 七高连廊_精细.blend
+blender -b --factory-startup "../七高连廊_精细.blend" --python-exit-code 2 -P verify.py
 blender -b --factory-startup --python-exit-code 2 -P verify.py -- glb
-blender -b --factory-startup "../成都七中高新校区_修订版.blend" --python-exit-code 2 -P verify_saved.py
+blender -b --factory-startup "../七高连廊_精细.blend" --python-exit-code 2 -P verify_saved.py
 blender -b --factory-startup --python-exit-code 2 -P verify_saved.py -- glb
 ```
 
 单张渲染以第 56 号书墙为例。render 参数中的四项依次为帧、文件名、分辨率及采样数。用逗号连接多个请求，带 final 时写入上一级的“模型渲染”，省略 final 时写入中间目录。脚本尝试启用 OptiX，没有可用设备时使用 CPU。
 
 ```powershell
-blender -b --factory-startup "../成都七中高新校区_修订版.blend" --python-exit-code 2 -P blender_scene.py -- load render 56:56_墨池书墙与阶梯:2400x1500:32 final
+blender -b --factory-startup "../七高连廊_精细.blend" --python-exit-code 2 -P blender_scene.py -- load render 56:56_墨池书墙与阶梯:2400x1500:32 final
 python -X utf8 viewer/build.py
 ```
 

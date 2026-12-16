@@ -3,6 +3,7 @@ extends RefCounted
 # All limits are in metres. Mesh detail, light budgets, shadows and screen effects scale together.
 const QUALITY = ["流畅", "均衡", "精细"]
 const TIMES = ["晴昼", "斜阳", "蓝调", "清晨"]
+var interiors=preload("res://scripts/rooms.gd").new()
 var tier:=1
 var hour:=0
 var root:Node3D
@@ -22,6 +23,7 @@ var far_list:Array
 
 func setup(node:Node3D,info:Array):
 	root=node
+	interiors.setup(node)
 	vp=node.get_viewport()
 	env=node.get_node("World").environment
 	sun=node.get_node("Sun")
@@ -124,12 +126,14 @@ func apply_time(id:int):
 	sky_material.set_shader_parameter("cloud_cover",[.709,.67,.645,.60][h])
 	for m in scene_materials:
 		m.set_shader_parameter("lightbox_energy",[2.1,2.62,3.12,1.68][h])
+	scene_materials[0].set_shader_parameter("window_brightness",[1.0,.73,.23,.895][h])
 	for i in lamps.size():
 		lamps[i].light_energy=lamp_base[i]*[1.25,1.45,1.59,1.24][h]
 	altitude=-100.
 	update_height()
 
 func update_height():
+	interiors.sync(cam.position,tier,hour,altitude<0.)
 	var h:=maxf(0.,cam.position.y)
 	if absf(altitude-h)<1.:return
 	altitude=h

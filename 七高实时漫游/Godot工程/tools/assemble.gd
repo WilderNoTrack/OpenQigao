@@ -8,6 +8,7 @@ var lookup := {}
 var base_dir: String
 var grid_tex: ImageTexture3D
 var noise_tex: ImageTexture
+var room_tex: ImageTexture3D
 
 func _init() -> void:
 	compile.call_deferred()
@@ -34,6 +35,7 @@ func compile() -> void:
 		m.resource_name = title
 		m.set_shader_parameter("sky_grid",grid_tex)
 		m.set_shader_parameter("detail_map",noise_tex)
+		if title=="campus":m.set_shader_parameter("room_volume",room_tex)
 		save(m,"res://data/"+title+".tres")
 		mat.append(m)
 	src = FileAccess.open(base_dir.path_join("aerial.dat" if aerial else "campus.dat"),FileAccess.READ)
@@ -74,6 +76,11 @@ func compile() -> void:
 			lookup[layer_name] = folder
 		var folder: Node3D = lookup[layer_name]
 		var a := batch(folder,group[1],group[3])
+		if layer_name.begins_with("25 "):
+			assert(a is MultiMeshInstance3D)
+			a.add_to_group("room_sets",true)
+			a.set_meta("detail_layer",0 if group[1].begins_with("室内陈设") else (1 if group[1].begins_with("室内近景") else 2))
+			if a.get_meta("detail_layer")!=0:a.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if group[2] != "":
 			var b := batch(folder,group[2],group[3])
 			# LOD matching uses the same AABB for both representations.
@@ -186,4 +193,16 @@ func bake_textures() -> void:
 	img.generate_mipmaps()
 	noise_tex=ImageTexture.create_from_image(img)
 	save(noise_tex,"res://data/detail.res",true)
+	f.close()
+	f=FileAccess.open(base_dir.path_join("room_light.dat"),FileAccess.READ)
+	w=f.get_32()
+	d=f.get_32()
+	h=f.get_32()
+	slices.clear()
+	for z in h:
+		slices.append(Image.create_from_data(w,d,false,Image.FORMAT_RG8,f.get_buffer(w*d*2)))
+	room_tex=ImageTexture3D.new()
+	result=room_tex.create(Image.FORMAT_RG8,w,d,h,false,slices)
+	print("indoor light ",w," x ",d," x ",h," ",error_string(result))
+	save(room_tex,"res://data/room_light.res",true)
 	f.close()

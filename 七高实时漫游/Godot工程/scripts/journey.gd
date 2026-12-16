@@ -1,7 +1,8 @@
 extends RefCounted
 
 ## Arc-length playback. The view follows a soft tangent while the footpath stays on its treads.
-var path:Curve3D
+var path:=PackedVector3Array()
+var lengths:=PackedFloat64Array()
 var length:=0.
 var distance:=0.
 var playing:=false
@@ -15,11 +16,19 @@ var bias:=Vector2.ZERO
 func start(id:int,route:Dictionary):
 	number=id
 	title=route.label
-	path=Curve3D.new()
-	path.bake_interval=.052
+	path.clear()
+	lengths.clear()
+	length=0.
+	# These are measured polylines. Interpolate by distance without generating Frenet frames
+	# for collinear segments or changing the position of the stair landings.
 	for p in route.points:
-		path.add_point(Vector3(p[0],p[1],p[2]))
-	length=path.get_baked_length()
+		var point:=Vector3(p[0],p[1],p[2])
+		if not path.is_empty():
+			var step:=point.distance_to(path[-1])
+			if step<.0001:continue
+			length+=step
+		path.append(point)
+		lengths.append(length)
 	distance=0.
 	bias=Vector2.ZERO
 	speed=1.
@@ -28,14 +37,17 @@ func start(id:int,route:Dictionary):
 	playing=true
 
 func at(s:float)->Vector3:
-	return path.sample_baked(clampf(s,0.,length))
+	if s<=0.:return path[0]
+	if s>=length:return path[-1]
+	var i:=clampi(lengths.bsearch(s),1,path.size()-1)
+	return path[i-1].lerp(path[i],(s-lengths[i-1])/(lengths[i]-lengths[i-1]))
 
 func aim(s:float)->Vector2:
 	var d:=at(s+1.55)-at(s-.29)
 	if d.length_squared()<.000001:
 		d=at(s)-at(s-1.28)
 	var forward:=d.normalized()
-	return Vector2(atan2(-forward.x,-forward.z),clampf(asin(forward.y)*.53-.057,-.45,.4))
+	return Vector2(atan2(-forward.x,-forward.z),clampf(asin(clampf(forward.y,-1.,1.))*.53-.057,-.45,.4))
 
 func seek(progress:float):
 	distance=clampf(progress,0.,1.)*length

@@ -5,6 +5,10 @@ extends Node3D
 @export_flags_3d_physics var walk_layer:int=1
 @export var indoor_lights:=true
 @export var use_overview:=true
+@export_enum("流畅","均衡","精细") var room_detail:int=1
+@export var nearby_rooms:=true
+var args:Dictionary={}
+var interiors=preload("res://QigaoCampus/rooms.gd").new()
 @export_range(20,165,1) var detailed_foliage_metres:float=88.
 var _high:=false
 var _pose:Transform3D
@@ -26,7 +30,16 @@ func _ready():
 	for title in ["campus","glass","water"]:
 		_materials.append(load("res://QigaoCampus/data/"+title+".tres"))
 	_data=preload("res://QigaoCampus/data/locations.gd").SITE
+	if not get_viewport().use_occlusion_culling:args["--no-occluders"]=""
+	if not nearby_rooms:args["--all-rooms"]=""
+	var fills=Node3D.new()
+	fills.name="Lights"
+	fills.visible=indoor_lights
+	add_child(fills)
+	interiors.setup(self)
 	if indoor_lights:_place_lights()
+	var cam:=get_viewport().get_camera_3d()
+	if cam!=null:interiors.sync(to_local(cam.global_position),room_detail,0,true)
 	_rebase()
 
 func _rebase():
@@ -36,22 +49,27 @@ func _rebase():
 
 func _process(delta:float):
 	_elapsed+=delta
-	if _elapsed<.15:return
+	if _elapsed<.025:return
 	_elapsed=0.
 	if not global_transform.is_equal_approx(_pose):_rebase()
 	var viewer:=get_viewport().get_camera_3d()
 	if viewer==null:return
-	var altitude:=to_local(viewer.global_position).y
+	var eye:=to_local(viewer.global_position)
+	interiors.sync(eye,room_detail,0)
+	var altitude:=eye.y
 	var distant:bool=altitude>(108. if _high else 119.) and use_overview
 	if _high!=distant:
 		_high=distant
 		$Grounds.visible=not distant
 		$Overview.visible=distant
 
+func v(p:Array)->Vector3:
+	return _xyz(p)
+
 func _xyz(p:Array)->Vector3:
 	return Vector3(p[0],p[1],p[2])
 
-## 1 到 99 号实景机位。仅返回世界变换，由宿主自行决定何时使用。
+## 1 到 116 号实景机位。仅返回世界变换，由宿主自行决定何时使用。
 func camera_pose(number:int)->Transform3D:
 	var item:Array=_data.spots[clampi(number,1,_data.spots.size())-1]
 	var direction:=_xyz(item[2]).normalized()
@@ -59,12 +77,30 @@ func camera_pose(number:int)->Transform3D:
 	var axes:=Basis.looking_at(direction,Vector3.UP).rotated(direction.cross(Vector3.UP).normalized(),angle)
 	return global_transform*Transform3D(axes,_xyz(item[1]))
 
-## 1 到 14 号路线的世界坐标，不加眼高。
+## 1 到 26 号路线的世界坐标，不加眼高。
 func route_points(number:int)->PackedVector3Array:
 	var points:=PackedVector3Array()
 	for p in _data.walks[clampi(number,1,_data.walks.size())-1].points:
 		points.append(to_global(_xyz(p)))
 	return points
+
+## 房间编号为建模估算，按楼号、楼层和门牌排序。
+func room_count()->int:
+	return interiors.inventory.size()
+
+func room_label(slot:int)->String:
+	if slot<0 or slot>=room_count():return ""
+	return interiors.inventory[slot].label
+
+func room_pose(slot:int)->Transform3D:
+	if slot<0 or slot>=room_count():return global_transform
+	var row:Dictionary=interiors.inventory[slot]
+	var study:bool=row.kind=="教室"
+	var center:=_xyz(row.center)
+	var start:=_xyz(row.walk[3]) if study else _xyz(row.walk[1]).lerp(center,.124)
+	var view:=((_xyz(row.walk[-1]) if study else center)-start).normalized()
+	var axes:=Basis.looking_at(view,Vector3.UP)*Basis(Vector3.RIGHT,-.104)
+	return global_transform*Transform3D(axes,start+Vector3.UP*1.59)
 
 func _place_lights():
 	var bulbs:=Node3D.new()

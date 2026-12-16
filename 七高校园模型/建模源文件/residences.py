@@ -45,11 +45,13 @@ def roomcell(x,z,w,ground=False,inner=False):
   for sign in [-1,1]:
    u=w*.221*sign
    p=rd.choice(['glass1','glass','glass2','glass2','glass1','glass'])
-   box('dormdark',u,-.038,1.746,ww+.031,.136,2.991)
-   window(u,-.121,1.173,ww-.122,1.979,3,'sash',p,.256,sill=False,deep=.026,th=.043)
+   box('dormdark',u,-.038,.704,ww+.031,.136,.936)
+   box('dormdark',u,-.038,3.197,ww+.031,.136,.092)
+   for edge in [-1,1]:box('dormdark',u+edge*(ww-.047)*.5,-.038,2.158,.085,.135,1.996)
+   window(u,-.121,1.173,ww-.122,1.979,3,'sash','roompane',.256,sill=False,deep=.026,th=.043)
    if rd.random()<.41:
-    s=rd.choice([-1,1])
-    box(rd.choice(['drape','drape2','glass3','pebble']),u+s*(ww-.122)/3,-.141,1.906,(ww-.122)/3-.046,.025,1.347)
+    s=rd.choice([-1,1]);tint=rd.choice(['drape','drape2','glass3','pebble'])
+    box(tint,u+s*(ww-.26)*.5,.107,1.906,.157,.043,1.347)
    box('stepDark',u,-.067,1.161,ww+.029,.332,.066)
    box('dormlouver',u,-.125,.716,ww-.034,.075,.839)
    for iz in range(7):
@@ -68,22 +70,44 @@ def roomcell(x,z,w,ground=False,inner=False):
      with at(.373*w*s,-.036,3.303):
       rod('grano2',(0,.054,0),(0,-.052,0),.059,n=8)
       rod('shade',(0,-.048,0),(0,-.064,0),.032,n=7)
+def perforated(a,b,N,lo,hi,ground):
+ # Main window holes follow the same local coordinate system as the original louvers.
+ form=rect(a,lo,b,hi)
+ w=(b-a)/N
+ for u in centers(a,b,N):
+  for s in [-1,1]:
+   x=u+s*w*.221;w2=(w*.339-.122)*.5
+   for i in (range(1) if ground else range(1,6)):
+    z=.615 if not i else WATER+(i-1)*FL
+    form=form.difference(rect(x-w2,z+1.173,x+w2,z+3.152))
+ # Leave the path from the Hanzhang entrance to the main dormitory hall open.
+ if ground and -181<coord(b)[0]<-180 and abs(coord()[1]-120.322)<.016:
+  p=coord()[0]
+  form=form.difference(rect(p+165.21,.665,p+169.896,4.117))
+ if ground:
+  for t in points(a,b,round((b-a)/1.163)+1)[1:-1]:
+   profile('dormline',form.intersection(rect(t-.006,lo,t+.006,hi)),-.005,.006)
+  for h in points(lo,hi,7)[1:-1]:
+   profile('dormline',form.intersection(rect(a,h-.007,b,h+.007)),-.006,.006)
+ profile('dormmat' if ground else 'dormred',form,0,.271)
 def elevation(x,y,w,deg=0,lower=True,upper=True,step=7.753,inward=False):
  if w<.25:return
  with at(x,y,0,deg):
   N=max(1,round(w/step))
   if upper:
-   base('dormred',0,.303,WATER,w,.606,EAV-WATER-.054)
+   perforated(-w/2,w/2,N,WATER,EAV-.054,False)
    box('coping',0,.011,EAV-.383,w,.31,.216)
    box('cc2',0,.015,EAV-.205,w,.51,.099)
    box('ivory',0,-.121,EAV-.069,w+.061,.93,.122)
   if lower:
-   gridwall('dormmat',0,.0,.01,w,WATER,round(w/1.163),6,.421,'dormline')
+   # Pass the world-space entrance span explicitly; a mesh buffer has its own local transform.
+   perforated(-w/2,w/2,N,.01,WATER,True)
    box('stepDark',0,-.024,.152,w,.233,.282)
    box('grano2',0,-.093,WATER-.099,w,.422,.158)
   for col,u in enumerate(centers(-w/2,w/2,N)):
    for i in range(6):
     if (i==0 and not lower) or (i>0 and not upper):continue
+    if not i and abs(y-120.322)<.01 and -170.7<x-u<-164:continue
     roomcell(u,.615 if not i else WATER+(i-1)*FL,w/N,not i,inward)
   if upper:
    for u in (-w*.5+.189,w*.5-.189):
@@ -91,7 +115,7 @@ def elevation(x,y,w,deg=0,lower=True,upper=True,step=7.753,inward=False):
     for j in range(5):box('acblade',u,-.165,WATER+j*FL+.657,.194,.142,.064)
 def endwall(x,y,dep,deg,glazed=False,ground=True):
  with at(x,y,0,deg):
-  base('dormred',0,.365,WATER,dep,.73,EAV-WATER-.211)
+  base('dormred',0,.239,WATER,dep,.478,EAV-WATER-.211)
   if ground:gridwall('dormmat',0,0,.047,dep,WATER-.052,round(dep/1.172),6,.456,'dormline')
   box('grano2',0,-.038,WATER-.101,dep+.02,.442,.183)
   if ground:box('stepDark',0,-.021,.196,dep,.116,.349)
@@ -140,7 +164,7 @@ def dormskin():
   elevation((GX-138.09)/2,GY,-138.09-GX,0,True,False,inward=True)
   wall('dormred',-194.12,GY,WATER,-193.66,159.921,EAV-.211)
   wall('dormred',-179.02,120.323,WATER,-177.09,120.995,EAV-.469)
-  for yy in (111.326,150.653):box('cc',-153.085,yy,WATER-.044,54.22,17.946,.105)
+  # The interior plan supplies all slabs and real openings in the staircase core.
  with mesh('毓秀苑｜南北翼及东山墙'):
   elevation((XWEST-210.516)/2,120.123,-210.516-XWEST)
   elevation((-237.559-210.516)/2,138.108,27.043,180,inward=True)
@@ -150,8 +174,7 @@ def dormskin():
   endwall(-195.121,168.543,18.018,90)
   wall('dormred',-210.516,GY,WATER,-209.941,159.703,EAV-.278)
   endwall(-210.536,(GY+159.542)*.5,159.542-GY,-90,True,False)
-  box('pale',-230.572,129.137,WATER-.097,39.771,17.991,.18)
-  box('pale',-222.761,168.574,WATER-.097,55.318,17.91,.176)
+
  for name,x,xc,a,b,yc,ang in [('毓秀苑西翼',XWEST,-237.559,120.123,177.551,REDFACE,-90),('含章楼东翼',XEAST,-138.09,102.329,159.613,WUFACE,90)]:
   with mesh(name+'｜侧立面及内庭'):
    lo,hi=(138.108,159.542) if ang<0 else (120.322,GY)
@@ -159,7 +182,7 @@ def dormskin():
    elevation(xc,(lo+hi)/2,hi-lo,-ang,True,True,inward=True)
    for fr,to in [(a,yc-SHOPW/2),(yc+SHOPW/2,b)]:
     elevation(x,(fr+to)/2,to-fr,ang,True,False)
-   box('pale',(x+xc)*.5,(a+b)*.5,WATER-.082,abs(x-xc),b-a,.144)
+
  with mesh('双苑｜内庭小径和植栽'):
   for x0,x1,y0,y1 in [(-237.56,-210.52,138.108,159.542),(GX,-138.085,120.322,GY)]:
    slab('dormplaza',x0,y0,x1,y1,.106)
@@ -305,15 +328,17 @@ def dormdoor(hz):
    # Return is open to the west court, behind the right-angled glass brick screen.
    for yy in (1.614,5.28,7.917):box('dormst',-7.982,yy,TOP+1.501,.519,.524,3.062)
    with at(-9.703,4.511,GF,-90):stone_steps(0,0,0,6.319,1.479,TOP-GF,4)
-   gridwall('dormst',-1.195,10.814,TOP,13.721,3.411,9,4,.25,'pale')
-   hedge(-7.394,9.295,4.007,9.295,.719,1.432,'hedge2',TOP)
-   for u in [-4.179,-2.292,.006,2.359]:
+   gridwall('dormst',-7.528,10.814,TOP,1.054,3.411,1,4,.25,'pale')
+   gridwall('dormst',.746,10.814,TOP,9.835,3.411,7,4,.25,'pale')
+   box('dormst',-5.575,10.95,3.797,2.862,.271,.632)
+   hedge(-4.041,9.295,4.007,9.295,.719,1.432,'hedge2',TOP)
+   for u in [-3.797,-2.292,.006,2.359]:
     shrubpot(u,9.692,TOP,1.517)
    area_light(0,7.209,3.761,302,4.846,(1,.989,.966),(0,.91,-1),'毓秀苑天井')
    area_light(-1.328,6.653,3.062,79,4.073,(1,.998,.963),(.038,-1,-.28),'穿堂光')
    box('grano2',-2.,13.052,TOP/2,12.517,10.018,TOP)
    for sx in (-1,1):box('dormred',4.693+sx*.643,4.528,2.306,1.79,9.102,4.567)
-   box('grano2',-1.079,11.138,WATER-.131,14.331,13.469,.301)
+   box('grano2',-1.079,11.138,WATER-.311,14.331,13.469,.301)
    box('dormmat',5.289,4.886,2.084,1.6,9.484,4.02)
    sky(-6.045,1.669,TOPCAP,3.976,3.484,1.792)
  with mesh(name+'｜门前踏步、坡道与盆栽',x,y,0,ang):

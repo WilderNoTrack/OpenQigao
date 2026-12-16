@@ -27,10 +27,19 @@ def make():
  cam('35 从运动场望向教学区',(59,27,166),(-196,26,8),27)
  cam('36 盛安街上空',(-239,-251,135),(-168,26,5),35)
  cam('37 三大书院与连桥',(-198,-101,87),(-289,-24,9.7),32)
- if '--bare' not in sys.argv:plant()
+ if '--bare' not in sys.argv:
+  plant()
+  from roomkit import ROOMS
+  from plant_audit import trim
+  trim(ROOMS)
  for n,c in enumerate(json.loads(Path(__file__).with_name("cameras.json").read_text("utf8")),38):
   c['name']=str(n)+' '+c['name'];cameras.append(c)
  cameras.extend(json.loads(Path(__file__).with_name('doorcams.json').read_text('utf8')))
- cameras.sort(key=lambda x:x['name'])
+ from roomkit import save_index
+ from skywalks import academy_views
+ academy_views()
+ save_index()
+ cameras.sort(key=lambda x:int(x['name'].split(' ')[0]))
+ assert [int(k['name'].split(' ')[0]) for k in cameras]==list(range(1,len(cameras)+1))
  finish()
 if __name__=='__main__':make()

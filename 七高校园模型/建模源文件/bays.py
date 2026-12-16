@@ -39,9 +39,10 @@ def bay(x,y,z,w,h,style='office',mat='red',f=0,detail=1):
    for u in [-1,1]:box(mat,u*(w/2-.25),.16,h/2,.5,.33,h)
    window(0,.19,.96,w-1,h-1.45,max(3,round(w/1.2)),bar='frame',shade=True,thin=True)
    return
-  if style=='academy':
+  if style in ('academy','academy_edge'):
    z0=1.02;ww=w-1.18;ht=h-z0-.54
-   base(mat,0,.45,0,w,.27,h)
+   if style=='academy':base(mat,0,.45,0,w,.27,h)
+   # The end bay already has a solid masonry backing inside the 425 mm reveal.
    base(mat,0,.15,0,w,.3,z0);base(mat,0,.14,z0+ht,w,.32,h-z0-ht)
    for u in [-1,1]:box(mat,u*(w/2-.30),.15,z0+ht/2,.6,.3,ht)
    box('grano2',0,.128,z0+ht/2,.48,.34,ht)
@@ -85,7 +86,7 @@ def balustrade(x,y,z,w,style='iron',mat='iron',detail=1):
   rail((x-w/2,y,z),(x+w/2,y,z),1.12,1.65,mat,.055,3,pickets=detail==2)
  else:
   box(mat,x,y,z+.53,w,.09,.99)
-def arcade(x,y,z,w,angle,n,h,levels,stone='ivory',solid=False,dep=2.45,slabs=True,pill=.48,detail=1,open_end=False):
+def arcade(x,y,z,w,angle,n,h,levels,stone='ivory',solid=False,dep=2.45,slabs=True,pill=.48,detail=1,open_end=False,gaps=None):
  """Facade on the outside of an occupied gallery including a balustrade."""
  with at(x,y,z,angle):
   for u in points(-w/2,w/2,n+1):base(stone,u,.12,-.08,pill,.57,levels*h+.14)
@@ -96,8 +97,11 @@ def arcade(x,y,z,w,angle,n,h,levels,stone='ivory',solid=False,dep=2.45,slabs=Tru
    if j==0:continue
    for u in centers(-w/2,w/2,n):
     if open_end and u>w/2-w/n:continue
-    balustrade(u,.14,Z,w/n-.36,'solid' if solid else 'iron',detail=detail)
-   box('cc2',0,-.123,Z-(.044 if open_end else .02),w,.17,.08)
+    spans=[(u-w/n*.5+.18,u+w/n*.5-.18)]
+    for lo,hi in gaps(j) if gaps else []:
+     spans=[(a,b) for l,r in spans for a,b in [(l,min(r,lo)),(max(l,hi),r)] if b>a+.06]
+    for a,b in spans:balustrade((a+b)*.5,.14,Z,b-a,'solid' if solid else 'iron',detail=detail)
+   box('cc2',0,-.123,Z-(.049 if (open_end or gaps) else .02),w,.17,.08)
   if slabs:box(stone,0,dep/2,h*levels-.1,w,dep,.2)
 def glassblocks(x,y,z,w,h,detail=1):
  panel('ice',x-w/2,x+w/2,y,z,z+h)

@@ -22,6 +22,14 @@ for path in (proj/'shaders').iterdir():
     put(site/'shaders'/path.name,s)
 tour=json.loads((proj/'data'/'tour.json').read_text(encoding='utf-8'))
 put(site/'data'/'locations.gd','extends RefCounted\nconst SITE:Dictionary='+json.dumps(tour,ensure_ascii=False,separators=(',',':'))+'\n')
+rooms = json.loads((proj/'data'/'rooms.json').read_text(encoding='utf-8'))
+put(site/'data'/'room_index.gd','extends RefCounted\nconst ROOMS:Array='+json.dumps(rooms,ensure_ascii=False,separators=(',',':'))+'\n')
+put(site/'occluders.gd',namespace(proj/'scripts'/'occluders.gd'))
+logic=namespace(proj/'scripts'/'rooms.gd').replace('res://scripts/occluders.gd','res://QigaoCampus/occluders.gd')
+source='JSON.parse_string(FileAccess.get_file_as_string("res://QigaoCampus/data/rooms.json"))'
+assert source in logic
+logic=logic.replace(source,'preload("res://QigaoCampus/data/room_index.gd").ROOMS.duplicate(true)')
+put(site/'rooms.gd',logic)
 main=namespace(proj/'main.tscn')
 light='[gd_scene format=3]\n\n'+'\n'.join(l for l in main.splitlines() if l.startswith('[ext_resource') and ('3_sky' in l or '4_cloud' in l))
 light+='\n\n'+main[main.index('[sub_resource'):main.index('[node name="Campus"')]

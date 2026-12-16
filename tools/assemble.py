@@ -14,7 +14,7 @@ def run(*args):
 
 
 if __name__ == "__main__":
-    for name in ("campus.dat", "bake.dat", "aerial.dat"):
+    for name in ("campus.dat", "bake.dat", "aerial.dat", "room_light.dat"):
         if not (raw / name).exists():
             raise SystemExit("请先执行 python build.py godot")
     for flags in ([], ["aerial"]):

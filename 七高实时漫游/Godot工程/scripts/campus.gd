@@ -9,7 +9,8 @@ var route=preload("res://scripts/journey.gd").new()
 var hud
 var tour:Dictionary
 var args:Dictionary={}
-var index:=2
+var index:=103
+var room_id:=-1
 var heading:=0.
 var pitch:=0.
 var velocity:=Vector3.ZERO
@@ -61,7 +62,7 @@ func _ready():
 	hud=preload("res://scripts/interface.gd").new()
 	layer.add_child(hud)
 	hud.setup(self)
-	move_to(int(args.get("--spot","2")))
+	arrive(int(args.get("--spot","103")))
 	_ready_to_play=true
 	if tests:
 		test_active=true
@@ -127,7 +128,46 @@ func stop_route():
 	walking=ground.land(cam.position)
 	hud.notice("已接管视角   ·   "+("步行" if walking else "飞行"))
 
+func room_list():
+	open_panel(1)
+	hud.choose_tab(3)
+	if room_id>=0:hud.scroll_page(room_id-3)
+
+func drop_inside(which:int):
+	var inventory:Array=lighting.interiors.inventory
+	if which<0 or which>=inventory.size():return
+	var row:Dictionary=inventory[which]
+	move_to(8 if row.kind=="教室" else (109 if int(row.block)==5 else 110))
+	room_id=which
+	var start:=v(row.walk[1])
+	var into:Vector3=v(row.center)
+	var view:Vector3
+	if row.kind=="教室":
+		start=v(row.walk[3])
+		view=(v(row.walk[-1])-start).normalized()
+	else:
+		start=start.lerp(into,.124)
+		view=(into-start).normalized()
+	cam.position=start+Vector3.UP*EYES
+	heading=atan2(-view.x,-view.z)
+	pitch=-.104
+	apply_angles()
+	start_fov=62.
+	cam.fov=start_fov
+	lighting.update_height()
+	if ground.ok:walking=ground.land(cam.position)
+	else:waiting=true
+	hud.notice("模型房号   "+row.label+"    ·    U 查看全部房间")
+
+func arrive(i:int):
+	# Start the new gallery and room views on foot. The overhead views stay in flight.
+	move_to(i)
+	if i in [8,23,100,101,102,103,104,105,106,109,110,111,112,113,114,115,116]:
+		if ground.ok:walking=ground.land(cam.position)
+		else:waiting=true
+
 func move_to(i:int):
+	room_id=-1
 	index=clampi(i,1,tour.spots.size())
 	var spot:Array=tour.spots[index-1]
 	var d:=v(spot[2]).normalized()
@@ -154,6 +194,7 @@ func move_to(i:int):
 	if hud!=null:hud.notice("")
 
 func go_route(i:int):
+	room_id=-1
 	open_panel(0)
 	walking=false
 	waiting=false
@@ -174,6 +215,7 @@ func apply_route():
 	lighting.update_height()
 
 func go_point(point:Vector2):
+	room_id=-1
 	open_panel(0)
 	route.active=false
 	waiting=false
@@ -240,6 +282,7 @@ func bookmark(restore:bool):
 		start_fov=cam.fov
 		apply_angles()
 		flight_rate=6.5
+		lighting.update_height()
 		hud.notice("已回到收藏视角")
 	else:
 		store_setting("point",[index,cam.position,heading,pitch,cam.fov])
@@ -305,9 +348,19 @@ func _input(event:InputEvent):
 			KEY_B:bookmark(false)
 			KEY_V:bookmark(true)
 			KEY_R:move_to(2)
-			KEY_HOME:move_to(index)
-			KEY_PAGEUP:move_to(posmod(index-2,99)+1)
-			KEY_PAGEDOWN:move_to(index%99+1)
+			KEY_HOME:
+				if room_id>=0:drop_inside(room_id)
+				else:arrive(index)
+			KEY_L:arrive(103)
+			KEY_J:arrive(8)
+			KEY_N:arrive(23)
+			KEY_U:room_list()
+			KEY_PAGEUP:
+				if room_id>=0:drop_inside(posmod(room_id-1,lighting.interiors.room_count))
+				else:arrive(posmod(index-2,tour.spots.size())+1)
+			KEY_PAGEDOWN:
+				if room_id>=0:drop_inside((room_id+1)%lighting.interiors.room_count)
+				else:arrive(index%tour.spots.size()+1)
 			KEY_SPACE:
 				if route.active:
 					if route.distance>=route.length:route.seek(0.)
@@ -344,7 +397,12 @@ func _physics_process(_dt:float):
 	if not _ready_to_play:return
 	if not ground.ok:
 		ground.poll()
-		if ground.ok and waiting:toggle_walk()
+		if ground.ok and waiting:
+			var is_pose:bool=not flown
+			toggle_walk()
+			if is_pose:
+				flown=false
+				hud.notice("")
 
 func _process(dt:float):
 	if not _ready_to_play or test_active:return

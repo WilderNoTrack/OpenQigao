@@ -4,5 +4,7 @@
 
 - [空域视觉库的校园航拍](https://www.bilibili.com/video/BV1nnsf6cEpc) 用于核对屋顶、天井和场地比例。机位 38–45 来自航拍视角解算。
 - [阿han街头的校内视频](https://www.bilibili.com/video/BV15V411p7kc?t=563) 用于核对宿舍前场与门厅。机位 85–88 为地面视角解算结果。
+- [第七游乐园的穿越机视频](https://www.bilibili.com/video/BV1uM411Z71t) 和 [featherr羽的校园记录](https://www.bilibili.com/video/BV1ZiEz6dESB) 用于核对书院内部连桥、露台花窗和教室陈设。跨院楼层与转角根据有限视角推定，暂未设置五楼跨院通道。
+- [教育宝的报道](https://www.jiaoyubao.cn/news/n145296.html) 和 [翰林的报道](https://www.hanlin.com/archives/192082) 提供床架、书桌和柜体的参考。部分素材来自国际部，寝室采用重复开间和多套陈设，模型编号只用于查找。
 
 照片透视、拍摄时间和遮挡都会影响判断。两家超市所在楼段与舞东风入口仍属推测，室内陈设、园林和楼梯尺寸有概括处理。机位编号与模型内部相机对应。自由漫游可穿墙，指定路线的通行检查不代表全校通行性。本项目不提供测绘或导航依据。

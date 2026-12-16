@@ -355,7 +355,7 @@ export class World{
   const h=clamp((pos.z-25)/78,0,1)
   this.renderer.setClearColor(top.clone().lerp(low,.57).lerp(new T.Color(day),h))
   this.scene.fog.density=.000245+(1-h)*.00073
-  const indoors=[8,14,17,20,21,23,26,46,47,48,56,57,64,69,71,74,79,81,82,83,84,89,91,92,95,97,98,99].includes(this.index)&&pos.z<24
+  const indoors=[8,14,17,20,21,23,26,46,47,48,56,57,64,69,71,74,79,81,82,83,84,89,91,92,95,97,98,99,105,109,110,111,112,113,114,115,116].includes(this.index)&&pos.z<24
   this.sky.intensity=indoors?3.22:this.mode==='walk'?2.26:1.95
   this.sun.intensity=indoors?1.37:2.411;this.bounce.intensity=indoors?.656:.34
   if(this.mode==='orbit'&&this.shadowCenter&&pos.z<40&&this.controls.target.distanceTo(this.shadowCenter)>61)this.shadowBox()

@@ -56,7 +56,7 @@ func _process(dt:float):
 	goal=maxf(goal,.56*(1.-exp(-age*.79)))
 	amount=lerpf(amount,goal,1.-exp(-dt*7.))
 	if sa==ResourceLoader.THREAD_LOAD_LOADED and sb==ResourceLoader.THREAD_LOAD_LOADED:
-		stage="准备进入明德楼前广场"
+		stage="准备进入三院连廊"
 		amount=1.
 		loaded=true
 		terrain=ResourceLoader.load_threaded_get(SCENE)

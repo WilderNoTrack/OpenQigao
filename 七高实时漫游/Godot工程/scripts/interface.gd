@@ -1,8 +1,9 @@
 extends Control
 
-# Immediate-mode vector HUD. The map, icons and all 99 thumbnails are local resources.
+# Immediate-mode vector HUD. The map, icons and all thumbnails are local resources.
 const MAP=preload("res://ui/map.png")
 const PREV=preload("res://ui/previews.png")
+const UNITS=preload("res://ui/rooms.webp")
 const ICON=preload("res://ui/campus.svg")
 const DARK=Color("101d22f2")
 const SHADE=Color("101c21db")
@@ -21,7 +22,7 @@ const PINS=[
 	[31,"林荫大道",-312,-51],[7,"芙蓉书院",-314,-12],[63,"子云书院",-251,19],
 	[62,"墨池书院",-314,48],[19,"博雅楼",-105,61],[5,"南门",-183,91]
 ]
-const PICKS=[2,7,3,31,29,73,75,22,54,78,80,81,51,8,26,61,17,19,12,1,34,5]
+const PICKS=[103,100,107,8,109,110,106,101,104,111,113,114,2,7,3,31,29,73,75,22,54,78,80,81,51,26,61,17,19,12,1,34,5]
 var font:SystemFont
 var bold:SystemFont
 var root
@@ -147,13 +148,38 @@ func choose_first():
 
 func choose(id:int):
 	if tab==2:root.go_route(id)
-	else:root.move_to(id)
+	elif tab==3:root.drop_inside(id)
+	else:root.arrive(id)
 
 func refresh():
 	hit_list.clear()
 	if root==null:return
 	var pool:Array=[]
-	if tab==2:pool=range(root.tour.walks.size())
+	if tab==3:
+		var book:Array=root.lighting.interiors.inventory
+		# Allow “芙蓉书院三楼”, “含章207” and “毓秀 2F” with or without spaces.
+		var normalized:=query.replace("　"," ").replace("层","楼").replace("号房","").replace("号","")
+		for token in ["芙蓉书院","墨池书院","子云书院","含章楼","毓秀苑","芙蓉","墨池","子云","含章","毓秀","寝室","教室","宿舍","北翼","南翼","东翼","西翼","横翼","南排","北排"]:
+			if token in ["芙蓉","墨池","子云"] and (token+"书院") in normalized:continue
+			if token=="含章" and "含章楼" in normalized:continue
+			if token=="毓秀" and "毓秀苑" in normalized:continue
+			normalized=normalized.replace(token," "+token+" ")
+		for n in range(1,7):
+			var floor_label:=str(n)+"楼"
+			normalized=normalized.replace("一二三四五六"[n-1]+"楼",floor_label).replace(str(n)+"f",floor_label)
+			normalized=normalized.replace(floor_label," "+floor_label+" ")
+		var words:=normalized.split(" ",false)
+		for id in book.size():
+			var entry:Dictionary=book[id]
+			var text:String=(entry.label+" "+entry.kind+" "+entry.id+" "+str(int(entry.level))+"楼 "+("宿舍" if entry.kind=="寝室" else "教学楼")).to_lower()
+			var matched:=true
+			for word in words:
+				if word not in text:
+					matched=false
+					break
+			if matched:hit_list.append(id)
+		return
+	if tab==2:pool=range(14,root.tour.walks.size())+range(14)
 	elif tab==0 and query.is_empty():pool=PICKS.duplicate()
 	else:pool=range(1,root.tour.spots.size()+1)
 	for raw in pool:
@@ -161,9 +187,11 @@ func refresh():
 		var s:String=root.tour.walks[id].label if tab==2 else root.tour.spots[id-1][0]
 		var alias:=""
 		if tab!=2:
-			if id in [22,23,54,76,77,85,86,87,88]:alias="宿舍 生活区 寝室"
+			if id in [22,23,54,76,77,85,86,87,88,109,110,111,112,113,114,115,116]:alias="宿舍 生活区 寝室"
 			if id in [78,79,80,89,94,95,96,99]:alias="超市 小卖部 商店"
 			if id in [7,8,9,10,11,62,63,65,81,82,83,84]:alias="教学楼 教室 楼梯"
+			if id in [100,101,102,103,104,106,107,108]:alias="连廊 空中走廊 书院 跨院 天桥 露台"
+			if id==105:alias="子云书院 教室 教学楼"
 			if id in [26,25,97]:alias="食堂 餐厅"
 		if query.is_empty() or query in (s+alias).to_lower() or (query.is_valid_int() and id==query.to_int()):hit_list.append(id)
 
@@ -227,8 +255,9 @@ func draw_live():
 	var moving:bool=root.mouse_grab
 	var mode:String="步行" if root.walking else "飞行"
 	if root.route.active:mode="接管"
-	var scene_name:String=root.tour.spots[root.index-1][0].substr(3)
+	var scene_name:String=root.tour.spots[root.index-1][0].split(" ",true,1)[1]
 	if root.flown:scene_name="校园漫游"
+	elif root.room_id>=0:scene_name=root.lighting.interiors.inventory[root.room_id].label
 	if root.route.active:scene_name=root.route.title.split(" · ")[0]
 	var badge_width:=maxf(267.,123.+bold.get_string_size(scene_name,HORIZONTAL_ALIGNMENT_LEFT,-1,22).x)
 	if not moving:
@@ -237,6 +266,7 @@ func draw_live():
 		txt(112,55,"成都七中   /   高新校区",15,MUTED)
 		txt(112,86,scene_name,22,IVORY,true)
 		var x=size.x-610.
+		pill(Rect2(x-126,26,116,49),"房间","U",root.room_list)
 		pill(Rect2(x,26,116,49),mode,"F",root.toggle_walk)
 		pill(Rect2(x+126,26,116,49),root.lighting.TIMES[root.lighting.hour],"T",root.set_light.bind((root.lighting.hour+1)%4))
 		pill(Rect2(x+252,26,116,49),root.lighting.QUALITY[root.lighting.tier],"G",root.set_quality.bind((root.lighting.tier+1)%3))
@@ -360,30 +390,42 @@ func draw_directory():
 	button(Rect2(x+678,y+783,168,42),"回到明德楼",root.move_to.bind(2),false,17)
 	var xx=x+875.
 	var w=551.
-	button(Rect2(xx,y+23,126,45),"精选",choose_tab.bind(0),tab==0)
-	button(Rect2(xx+136,y+23,157,45),"全部机位   99",choose_tab.bind(1),tab==1)
-	button(Rect2(xx+303,y+23,148,45),"导览   14",choose_tab.bind(2),tab==2)
+	button(Rect2(xx,y+23,80,45),"精选",choose_tab.bind(0),tab==0)
+	button(Rect2(xx+89,y+23,121,45),"机位  %d"%root.tour.spots.size(),choose_tab.bind(1),tab==1)
+	button(Rect2(xx+219,y+23,116,45),"导览  %d"%root.tour.walks.size(),choose_tab.bind(2),tab==2)
+	button(Rect2(xx+344,y+23,124,45),"房间  %d"%root.lighting.interiors.room_count,choose_tab.bind(3),tab==3)
 	button(Rect2(xx+483,y+23,68,45),"关闭",root.open_panel.bind(0),false,16)
 	search.position=Vector2(xx,y+87)
 	search.size=Vector2(w,49)
-	search.placeholder_text="搜索导览路线" if tab==2 else "搜索地点或机位编号"
+	search.placeholder_text="楼名、楼层或模型房号   如   芙蓉 3楼   /   含章 207" if tab==3 else ("搜索导览路线" if tab==2 else "搜索地点或机位编号")
 	list_rect=Rect2(xx,y+152,w,613)
 	if hit_list.is_empty():
 		txt(xx+18,y+207,"没有找到相关地点",22,IVORY,true)
-		txt(xx+18,y+246,"试试“体育馆”、“宿舍”或机位编号。",18,MUTED)
+		txt(xx+18,y+246,"试试“芙蓉 3楼”、“寝室”或单个房号。" if tab==3 else "试试“体育馆”、“宿舍”或机位编号。",18,MUTED)
 	for slot in 7:
 		var pos=scroll+slot
 		if pos>=hit_list.size():break
 		var id:int=hit_list[pos]
 		var spot:int=id if tab!=2 else int(root.tour.walks[id].frames[0])
+		var entry:Dictionary={}
+		if tab==3:
+			entry=root.lighting.interiors.inventory[id]
+			spot=[8,8,105,110,109][int(entry.block)-1]
 		var row=Rect2(xx,y+152+slot*88,w-11,80)
 		var hover=row.has_point(mouse)
 		var active:bool=(root.route.active and root.route.number==id) if tab==2 else root.index==id and not root.flown
+		if tab==3:active=root.room_id==id
 		draw_style_box(box(Color("34494e") if hover else (Color("263b41") if active else Color("1b2d34")),10,MINT if active else Color.TRANSPARENT),row)
 		var src=Rect2(((spot-1)%9)*200,floori((spot-1)/9.)*108,200,108)
-		draw_texture_rect_region(PREV,Rect2(xx+8,row.position.y+7,123,66),src)
-		var name:String=root.tour.spots[spot-1][0].substr(3) if tab!=2 else root.tour.walks[id].label
+		if tab==3:
+			src=Rect2((id%25)*150,floori(id/25.)*81,150,81)
+			draw_texture_rect_region(UNITS,Rect2(xx+8,row.position.y+7,123,66),src)
+		else:draw_texture_rect_region(PREV,Rect2(xx+8,row.position.y+7,123,66),src)
+		var name:String=root.tour.spots[spot-1][0].split(" ",true,1)[1] if tab!=2 else root.tour.walks[id].label
 		var hint:String=("机位  %02d"%spot) if tab!=2 else ("导览  %02d    /    点击自动行走"%(id+1))
+		if tab==3:
+			name=entry.label
+			hint="%s   /   %d 楼    ·    模型房号"%[entry.kind,int(entry.level)]
 		txt(xx+151,row.position.y+31,hint,15,MINT if active or hover else MUTED)
 		txt(xx+150,row.position.y+60,name,18,IVORY,true,340)
 		txt(xx+w-56,row.position.y+48,"→",22,MINT if hover else MUTED)
@@ -437,14 +479,14 @@ func draw_help():
 			button(Rect2(a+89+j*w,yy,w-8,45),row[1][j],row[3].bind(val),j==row[2],17)
 	var desc=["降低渲染分辨率，保留太阳阴影。","原生分辨率，实时阴影与环境遮蔽。","更远的精细树冠，间接光与屏幕空间反射。"]
 	txt(a,y+460,desc[root.lighting.tier],16,MUTED)
-	var shortcuts=[["单击 / Esc","锁定或释放鼠标"],["WASD  /  方向键","移动  /  转头"],["Q  E   /   F","下降、上升  /  飞行与步行"],["Shift   Ctrl   滚轮","加速、慢行、调速"],["M   /   空格","地图与导览  /  暂停或继续"],["G   T   H","画质、光照、隐藏界面"],["Z   /   F2   F3","按住放大  /  拍照、帧率"],["B   /   V","收藏当前视角  /  返回收藏"],["R   /   Home","明德楼  /  恢复当前机位"],["0 – 9   /   PgUp  PgDn","常用地点  /  前后机位"],["F1   /   F11","帮助  /  切换全屏"]]
+	var shortcuts=[["L   J   N   U","露台、教室、寝室、房间列表"],["单击 / Esc","锁定或释放鼠标"],["WASD  /  方向键","移动  /  转头"],["Q  E   /   F","下降、上升  /  飞行与步行"],["Shift   Ctrl   滚轮","加速、慢行、调速"],["M   /   空格","地图与导览  /  暂停或继续"],["G   T   H","画质、光照、隐藏界面"],["Z   /   F2   F3","按住放大  /  拍照、帧率"],["B   /   V","收藏当前视角  /  返回收藏"],["R   /   Home","明德楼  /  恢复当前机位"],["0 – 9   /   PgUp  PgDn","常用地点  /  前后房间或机位"],["F1   /   F11","帮助  /  切换全屏"]]
 	for i in shortcuts.size():
-		var yy=y+178.+i*40.
+		var yy=y+176.+i*36.
 		txt(b,yy,shortcuts[i][0],16,BEIGE,true)
 		txt(b+211,yy,shortcuts[i][1],17,IVORY)
 	button(Rect2(a,y+503,209,53),"打开校园地图",root.open_panel.bind(1),true)
 	button(Rect2(a+222,y+503,209,53),"切换全屏",root.fullscreen)
 	draw_line(Vector2(a,y+614),Vector2(x+1038,y+614),EDGE,1.)
 	txt(a,y+652,"漫游照片保存在系统图片文件夹下的「七高漫游」。",16,MUTED)
-	txt(a,y+684,"模型按公开影像复原，店铺位置和室内陈设含推定细节。",16,MUTED)
+	txt(a,y+684,"连廊层位、房号和室内布置依据影像推定。",16,MUTED)
 	button(Rect2(x+851,y+638,184,54),"退出漫游",root.get_tree().quit,false,17)

@@ -13,7 +13,7 @@ from gymnasium import FOY,F,WEST,X,Y
 from shops import SUP,RECESS,RDOOR,WDOOR,wupath
 import geometry
 build=geometry.build
-db=pickle.load(open(build/'campus.pkl','rb'))
+db=pickle.load(open(build/('academy.pkl' if '--academy' in sys.argv else 'campus.pkl'),'rb'))
 def nparray(x):return np.asarray(x,dtype=np.float64)
 def place(v,org,ang,scale=(1.,1.,1.)):
  a=radians(ang);R=nparray([[cos(a),sin(a),0],[-sin(a),cos(a),0],[0,0,1]])
@@ -25,6 +25,7 @@ class Scene:
  def __init__(self,mode='blender'):
   self.items=[];self.box=[]
   self.panes={}
+  self.common={}
   self.files={}
   bounds_cache={}
   for group,name,key,origin,angle,scale,lod in db['objects']:
@@ -40,12 +41,22 @@ class Scene:
   vs=[];idx=[];mats=[]
   for i in np.flatnonzero(overlapping(self.box,bd)):
    group,name,key,origin,angle,scale=self.items[i]
-   buf=db['meshes'][key];vv=place(buf['v'],origin,angle,scale)
-   faces=buf['f'];m=buf['m']
-   q=faces[:,3]>=0
-   tr=np.concatenate((faces[:,:3],faces[q][:,[0,2,3]]),axis=0)
-   vs0=vv[tr];mm=np.r_[m,m[q]]
-   keep=overlapping(np.stack([vs0.min(1),vs0.max(1)],axis=1),bd)
+   record=self.panes.get(i)
+   if record is None:
+    # Proxy tests still use the full triangles. Cache frequently hit wings only.
+    if key not in self.common:
+     buf=db['meshes'][key];faces=buf['f'];m=buf['m']
+     q=faces[:,3]>=0
+     tr=np.concatenate((faces[:,:3],faces[q][:,[0,2,3]]),axis=0)
+     self.common[key]=(buf['v'],tr,np.r_[m,m[q]])
+    vv,tr,mm=self.common[key]
+    vs0=place(vv,origin,angle,scale)[tr]
+    lower=np.minimum(np.minimum(vs0[:,0],vs0[:,1]),vs0[:,2]).T.copy()
+    upper=np.maximum(np.maximum(vs0[:,0],vs0[:,1]),vs0[:,2]).T.copy()
+    record=vs0,mm,lower,upper
+    if (key==name and len(tr)>400) or len(tr)>35000:self.panes[i]=record
+   vs0,mm,lower,upper=record
+   keep=(lower[0]<=bd[1,0])&(upper[0]>=bd[0,0])&(lower[1]<=bd[1,1])&(upper[1]>=bd[0,1])&(lower[2]<=bd[1,2])&(upper[2]>=bd[0,2])
    if keep.any():
     vs.append(vs0[keep]);idx.extend([i]*sum(keep));mats.extend(mm[keep])
   if not vs:return None
@@ -96,20 +107,23 @@ def run(scene,mode):
  def test(title,p,origin=(0,0,0),angle=0,kind='route',clear=2.0):
   p=place(p,origin,angle);bd=bounds(p)+nparray([[-.071,-.071,-.525],[.071,.071,4.82]])
   pool[title]=p
-  ray=scene.crop(bd);fail=[];minimum=4.811;sag=0
-  for j,pt in enumerate(p):
-   f,ceil,who=ray.ztest(pt)
-   where=' @ '+str(pt.round(3).tolist())
-   if f is None:fail.append('地面不连续'+where)
-   else:sag=max(sag,abs(pt[2]-f))
-   if ceil is not None:
-    head=ceil-pt[2];minimum=min(minimum,head)
-    if head<clear:fail.append('上方遮挡 '+who+' %.3fm'%head+where)
-  for a,b in zip(p,p[1:]):
-   for ht in [.257,.996,1.731,1.961]:
-    shift=nparray([0,0,ht])
-    bad=ray.between(a+shift,b+shift)
-    if bad:fail.append('横向遮挡 '+','.join(sorted(set(bad)))+' @'+str((a+shift).round(3).tolist()))
+  fail=[];minimum=4.811;sag=0
+  for begin in range(0,len(p),24):
+   clip=p[begin:begin+25]
+   ray=scene.crop(bounds(clip)+nparray([[-.071,-.071,-.525],[.071,.071,4.82]]))
+   for j,pt in enumerate(clip[:24]):
+    f,ceil,who=ray.ztest(pt)
+    where=' @ '+str(pt.round(3).tolist())
+    if f is None:fail.append('地面不连续'+where)
+    else:sag=max(sag,abs(pt[2]-f))
+    if ceil is not None:
+     head=ceil-pt[2];minimum=min(minimum,head)
+     if head<clear:fail.append('上方遮挡 '+who+' %.3fm'%head+where)
+   for a,b in zip(clip,clip[1:]):
+    for ht in [.257,.996,1.731,1.961]:
+     shift=nparray([0,0,ht])
+     bad=ray.between(a+shift,b+shift)
+     if bad:fail.append('横向遮挡 '+','.join(sorted(set(bad)))+' @'+str((a+shift).round(3).tolist()))
   counts[kind]+=len(p)
   counts['segments']+=4*(len(p)-1)
   rows.append(dict(route=title,points=len(p),minimumHeadroom=round(float(minimum),4),maxSurfaceDelta=round(float(sag),4),errors=len(fail)))

@@ -19,7 +19,7 @@ python tools/assemble.py
 以下步骤会覆盖相应的生成资源，建议先做副本。Windows 上使用过 Python 3.14、NumPy、Numba、SciPy、Blender 4.5.3 和 Godot 4.7 stable。制作源数据库所需的其他包见原模型的建模源文件/requirements.txt。
 
 1. 按原模型的建模源文件/README.md 更新 campus.pkl 和路线数据。只改 Blender 文件不会同步到已生成的场景。
-2. 先在 Godot工程 下建立 data 目录，然后在本目录按顺序运行 `python pack_scene.py`、`python sky_access.py` 和 `python aerial.py`。分别生成地面网格与步行碰撞、天空遮挡与程序纹理、鸟瞰简化网格。二进制中间文件位于 工作区/实时。
+2. 先在 Godot工程 下建立 data 目录，然后在本目录按顺序运行 `python pack_scene.py`、`python aerial.py`、`python sky_access.py` 和 `python room_light.py`。分别生成场景与步行碰撞、鸟瞰网格、天空遮挡与程序纹理、室内光照。二进制中间文件位于 工作区/实时。
 3. 在 PowerShell 里把 `$godot` 设为本机 Godot 4.7 可执行程序的完整路径，在本目录运行下列命令。生成 3D 纹理需要可用的图形设备。两个资源生成命令应使用有图形渲染的实例。
 
 ```powershell
@@ -27,10 +27,11 @@ $project = (Resolve-Path -LiteralPath '../Godot工程').Path
 $raw = (Resolve-Path -LiteralPath '../../工作区/实时').Path
 & $godot --path $project --script res://tools/assemble.gd -- $raw
 & $godot --path $project --script res://tools/assemble.gd -- $raw aerial
+& $godot --headless --path $project --import
 & $godot --headless --path $project --script res://tools/check_walk.gd
 ```
 
-4. 若要更新地图和缩略图，先保留已有 ui/map.png 与 ui/previews.png 的副本，在 1680 × 1400 的输出尺寸运行 `-- --capture=输出目录 --atlas=输出目录 --q=1`，将 map.png 与 previews.png 放回 ui。普通运行不使用这些开发参数。
+4. 若要更新地图和缩略图，先保留 ui 下的原图。用 Godot 运行项目，分别附加 `-- --capture=输出目录 --atlas=输出目录 --size=2064x1720 --q=1` 和 `-- --capture=输出目录 --thumbs=输出目录 --size=880x540 --q=1`。将 map.png、previews.png 和 rooms.webp 放回 ui，重新导入资源。
 5. 若要生成独立嵌入包，运行 `python embed.py`。将上面两个资源生成命令的路径改为 工作区/实时/hostDev，脚本改为 `res://compile.gd`，保留同一份输入和第二次的 aerial 参数。复制完整的 QigaoCampus 文件夹。这个步骤会将着色器、材质和场景依赖统一改到模块目录内。
 6. 若要生成 Blender 轻量工程，先运行 `python lite.py`，再使用 Blender 4.5 的命令行参数 `--background --factory-startup --python-exit-code 1 -P lite.py -- --lite`。它会从原数据库选用较轻的植物模型，保留相机、灯光、分组和材质。
 

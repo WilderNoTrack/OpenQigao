@@ -26,11 +26,17 @@ def main():
         page.goto(url)
         page.wait_for_selector('#app[data-ready="3d"]', timeout=120000)
         page.wait_for_selector("#loading", state="detached")
+        page.locator("#openlist").click()
+        spots = page.locator("#spots button").evaluate_all(
+            "buttons => buttons.map(b => Number(b.dataset.n))")
+        assert sorted(spots) == list(range(1, 117)), "Missing or duplicated camera"
+        assert page.locator("#paths option").count() == 26
+        page.locator("#closeList").click()
         page.add_style_tag(content="#hint{display:none!important}")
         page.keyboard.press("h")
         for view in args.views:
-            if not 1 <= view <= 99:
-                raise ValueError("机位范围是 1–99")
+            if view not in spots:
+                raise ValueError(f"机位范围是 1–{len(spots)}")
             page.evaluate("n => location.hash = String(n)", view)
             page.wait_for_function("n => Number(document.querySelector('#frame').textContent) === n", arg=view)
             page.evaluate("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))")
@@ -42,8 +48,9 @@ def main():
         issue = urlsplit(page.evaluate("window.issueUrl"))
         assert issue.hostname == "github.com" and issue.path == "/WilderNoTrack/OpenQigao/issues/new"
         assert parse_qs(issue.query)["spot"][0].startswith(f"{args.views[-1]:02d} ")
-        page.evaluate("location.hash = 'route1'")
+        page.evaluate("location.hash = 'route17'")
         page.wait_for_selector("#app.guided")
+        assert page.locator("#paths").input_value() == "16"
         browser.close()
         if errors:
             raise RuntimeError(errors)

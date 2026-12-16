@@ -75,8 +75,8 @@ def matbuild(k,spec):
  elif kind in ('skylight','glass','clear','curtain'):
   # Opaque reflections for exterior window bays, filtered light through the occupied roof lantern.
   if kind in ('skylight','clear'):
-   tr=node('BsdfTransparent',392,-520);tr.inputs[0].default_value=(.983,.997,.998,1) if k=='shopglass' else (.952,.98,.99,1) if k=='milky' else (.77,.86,.9,1)
-   m=node('MixShader',682,52);m.inputs[0].default_value=.51 if kind=='skylight' else (.942 if k=='shopglass' else .832 if k=='milky' else .62)
+   tr=node('BsdfTransparent',392,-520);tr.inputs[0].default_value=(.983,.997,.998,1) if k in ('shopglass','roompane') else (.952,.98,.99,1) if k=='milky' else (.77,.86,.9,1)
+   m=node('MixShader',682,52);m.inputs[0].default_value=.51 if kind=='skylight' else (.942 if k in ('shopglass','roompane') else .832 if k=='milky' else .62)
    link(bs.outputs[0],m.inputs[1]);link(tr.outputs[0],m.inputs[2]);link(m.outputs[0],out.inputs['Surface'])
   elif kind=='curtain':
    bs.inputs['Coat Weight'].default_value=.33;bs.inputs['Coat Roughness'].default_value=.11
@@ -126,7 +126,19 @@ def create():
  global palette,mats
  with (build/(flag('model','campus')+'.pkl')).open('rb') as file:db=ArrayReader(file).load()
  palette=db['palette'];mats={}
- meshes={};shelves={}
+ meshes={};shelves={};rooms={}
+ detail=bpy.data.collections.new('25 室内陈设｜按楼层显示')
+ sc.collection.children.link(detail);detail.color_tag='COLOR_04'
+ def room_layer(name,pos):
+  parts=name.split('·')
+  bldg=parts[0][:4] if '书院' in parts[0] else parts[0][:3]
+  deck=bldg+' · '+parts[1]
+  if bldg not in rooms:
+   co=bpy.data.collections.new(bldg+' · 家具');detail.children.link(co);rooms[bldg]=co
+  if deck not in rooms:
+   co=bpy.data.collections.new(deck);rooms[bldg].children.link(co);rooms[deck]=co
+   co.color_tag='COLOR_0'+str(int(parts[1][0]))
+  return rooms[deck]
  for group,name,asset,pos,angle,scale,lod in db['objects']:
   if lod=='web':continue
   if group not in shelves:
@@ -137,15 +149,32 @@ def create():
    buf=db['meshes'][asset]
    for k in buf['materials']:
     if k not in mats:mats[k]=matbuild(k,palette[k])
-   meshes[asset]=meshdata(asset,buf)
+   model=meshes[asset]=meshdata(asset,buf)
+   # Use the actual luminaires in each shared mesh. No per-room lamp objects or
+   # script handlers are needed, including when rendering a previously hidden floor.
+   if 'ledwhite' in buf['materials'] and asset.startswith(('室内陈设｜教室','寝室结构｜')):
+    study=asset.startswith('室内陈设｜教室')
+    light=mats['ledwhite'].copy()
+    light.name='教室 · 九组顶灯' if study else '寝室 · 双排顶灯'
+    light.cycles.emission_sampling='FRONT'
+    shader=light.node_tree.nodes.get('Principled BSDF')
+    shader.inputs['Emission Color'].default_value=(1.,.954,.891,1.)
+    shader.inputs['Emission Strength'].default_value=38. if study else 93.
+    model.materials[buf['materials'].index('ledwhite')]=light
   ob=bpy.data.objects.new(name,meshes[asset])
   ob.location=pos;ob.rotation_euler[2]=radians(angle);ob.scale=scale
-  shelves[group].objects.link(ob)
+  is_furniture=asset.startswith(('室内陈设｜','室内近景｜','室内点缀｜'))
+  target=room_layer(name,pos) if is_furniture else shelves[group]
+  target.objects.link(ob)
+  if is_furniture:
+   ob['房间']=name.rsplit('｜',1)[0]
+   ob['模块']=asset
   if group.startswith('21 '):ob.hide_viewport=True;ob.hide_select=True
  c=bpy.data.collections.new('00 取景机位');sc.collection.children.link(c)
  lc=bpy.data.collections.new('00 室内采光');sc.collection.children.link(lc)
  for label,pos,energy,size,color,dr in db.get('lights',[]):
   ld=bpy.data.lights.new(label,'AREA')
+  if label in ('教室灯组','寝室顶灯','窗边天光'):energy*=.15
   ld.shape='DISK';ld.energy=energy;ld.color=color;ld.size=size
   lb=bpy.data.objects.new(label,ld);lb.location=pos;lb.rotation_euler=Vector(dr).to_track_quat('-Z','Y').to_euler();lc.objects.link(lb)
  sc.frame_end=max(1,len(db['cameras']))
@@ -158,9 +187,15 @@ def create():
   if 'quaternion' in cam:ob.rotation_euler=mathutils.Quaternion(cam['quaternion']).to_euler()
   m=sc.timeline_markers.new(cam['name'],frame=i);m.camera=ob
   if i==1:sc.camera=ob
- sc.frame_set(1)
+ sc.frame_set(103)
+ sc.camera=next(m.camera for m in sc.timeline_markers if m.frame==103)
  how=bpy.data.texts.new('阅读我｜机位目录')
  how.write('成都七中高新校区  ·  盛安街 666 号\n\n从影像推算的建筑与景观模型，尺寸、室内和植物为近似值。\n单位为米。+X 向东，+Y 向北，Z 为高度。原点是足球场中圈。\n\n小键盘 0 进入相机视图，切换对应帧即可换机位。\n小键盘 7 切到俯视，选中物体后按小键盘句点聚焦。\n图层 15、16、23 控制植被，21 为仅供渲染的影棚衬底。\n38 到 45 帧为航拍机位，85 到 88 帧为宿舍前场的视频机位，复核时请切至 1920 × 1080。\n重点修订可先看 73、75 帧体育馆，22、54 帧宿舍入口，78、80 帧两家超市，81 至 84 帧教学楼楼梯。\n商店具体铺位、部分门窗和室内排布按影像推测。\n其余透视机位采用 16∶10 构图，33 为正交总图。\n\n')
+ how.write('本版从第 103 帧四楼露台打开。第 100 到 108 帧可复核三院接口，109 到 116 帧是两苑室内。\n')
+ how.write('陈设按建筑和楼层收入第 25 集合。关掉某层的眼睛可以加速编辑，关闭眼睛不会影响最终渲染。\n')
+ how.write('同类房间共享网格。只改单间时先选中物体，然后使用 物体 → 关系 → 使其独立化 → 物体与数据。\n')
+ how.write('室内灯具由共享材质“教室 · 九组顶灯”和“寝室 · 双排顶灯”驱动。用 Cycles 渲染可见。\n')
+ how.write('跨院二、三层和四层露台是影像推定。五层暂保留院内段。所有房号和开间用途为模型编码。\n\n')
  for cam in db['cameras']:how.write(cam['name']+'\n')
  # Directional daylight and a sky dome, with a separate backdrop for the camera.
  w=bpy.data.worlds.new('成都 · 初夏晴午');sc.world=w;w.use_nodes=True;N=w.node_tree.nodes;L=w.node_tree.links
@@ -198,10 +233,13 @@ def create():
    sv.shading.type='SOLID';sv.shading.color_type='MATERIAL';sv.shading.light='STUDIO'
    sv.shading.show_cavity=True;sv.shading.cavity_type='BOTH';sv.shading.curvature_ridge_factor=.45;sv.shading.curvature_valley_factor=1.22
    sv.shading.show_shadows=True;sv.shading.show_specular_highlight=False
-   r=sv.region_3d;sv.lens=42;r.view_distance=425;r.view_location=(-148,39,4)
-   r.view_rotation=Vector((-.64,1.22,-1)).to_track_quat('-Z','Y')
+   r=sv.region_3d;sv.lens=37;r.view_distance=14.
+   r.view_rotation=sc.camera.rotation_euler.to_quaternion()
+   r.view_location=sc.camera.location+r.view_rotation@Vector((0.,0.,-14.))
    r.view_perspective='PERSP'
  bpy.context.view_layer.update()
+ for ob in sc.objects:
+  if ob.type in ('CAMERA','LIGHT'):ob.hide_set(True)
  if 'save' in args:
   bpy.context.preferences.filepaths.save_version=0
   bpy.ops.wm.save_as_mainfile(filepath=str(root/flag('save')),compress=True)

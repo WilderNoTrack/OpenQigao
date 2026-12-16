@@ -2,9 +2,22 @@
 
 **[▶ 在 B 站看《朝夕 · 盛安街六六六号》](https://www.bilibili.com/video/BV1AammzCEGK/)** · [下载离线网页](https://github.com/WilderNoTrack/OpenQigao/releases/latest/download/OpenQigao.html) · [下载 GLB 模型](https://github.com/WilderNoTrack/OpenQigao/releases/latest/download/OpenQigao.glb) · [提交 Issue](https://github.com/WilderNoTrack/OpenQigao/issues/new/choose) · [用 AI 参与建模](CONTRIBUTING.md#用-ai-修改模型) · [Fork 项目](https://github.com/WilderNoTrack/OpenQigao/fork)
 
-**你还记得从校门走到教室的那条路吗？** OpenQigao 用 Python 重建成都七中高新校区。你可以在 99 个机位和 14 条导览路线里寻找熟悉的角落，也可以和我们一起把它改得更像你记忆中的七高。
+**你还记得从校门走到教室的那条路吗？** OpenQigao 用 Python 重建成都七中高新校区。你可以在 116 个机位和 26 条导览路线里寻找熟悉的角落，也可以和我们一起把它改得更像你记忆中的七高。
 
 [![从校门沿树阵望向明德楼，点击前往 B 站观看《朝夕 · 盛安街六六六号》](docs/gallery/mingde.jpg)](https://www.bilibili.com/video/BV1AammzCEGK/)
+
+## 三院连廊版 · v0.2.0
+
+从 **103 号机位**看四楼露台，选 **第 17 条导览**从芙蓉书院走到墨池书院。二、三楼是有顶连廊，四楼为开放露台，五楼保留各院内部连桥。具体楼层和连接位置仍待校友核对。
+
+| 想怎么逛 | 下载与使用 |
+| --- | --- |
+| 浏览器直接打开 | [离线网页](https://github.com/WilderNoTrack/OpenQigao/releases/download/v0.2.0/OpenQigao.html) · 无需安装，支持 WebGL 2 |
+| 在校园里走动、查找房间 | [Windows x64 漫游](https://github.com/WilderNoTrack/OpenQigao/releases/download/v0.2.0/OpenQigao-Windows-x64.zip) · 完整解压，运行 EXE，按 M 看地图、U 查房间 |
+| 查看或编辑模型 | [独立 GLB](https://github.com/WilderNoTrack/OpenQigao/releases/download/v0.2.0/OpenQigao.glb) · [Blender 精细版、流畅编辑版与 GLB](https://github.com/WilderNoTrack/OpenQigao/releases/download/v0.2.0/OpenQigao-Blender-GLB.zip) |
+| 放进自己的 Godot 工程 | [Godot 4.7 嵌入包](https://github.com/WilderNoTrack/OpenQigao/releases/download/v0.2.0/OpenQigao-Godot.zip) · [接入说明](七高实时漫游/制作工具/嵌入模板/接入说明.md) |
+
+模型布置了 195 间教室和 630 间寝室。数量、房号与陈设均为建模推定，不对应真实班级、床位或人员信息。[版本说明与校验值](https://github.com/WilderNoTrack/OpenQigao/releases/tag/v0.2.0)
 
 ## 一起把七高建得更像
 
@@ -53,6 +66,9 @@
 
 | 你想核对什么 | 查看机位 | 从哪里改 |
 | --- | --- | --- |
+| 三院连廊、露台和端厅 | 100–104、106–108 | [skywalks.py](七高校园模型/建模源文件/skywalks.py) |
+| 教室课桌、黑板和门牌 | 105 | [roomkit.py](七高校园模型/建模源文件/roomkit.py) |
+| 寝室、内廊和楼梯 | 109–116 | [bedrooms.py](七高校园模型/建模源文件/bedrooms.py) · [dormplan.py](七高校园模型/建模源文件/dormplan.py) |
 | 舞东风的入口位置和弯道衔接 | 80、96 | [舞东风.yaml](campus/生活区/舞东风.yaml) |
 | 红旗连锁的门面和店前路 | 78、94 | [红旗连锁.yaml](campus/生活区/红旗连锁.yaml) |
 | 三座书院的台阶和平台 | 81–84 | [schoolstairs.py](七高校园模型/建模源文件/schoolstairs.py) |
@@ -77,7 +93,7 @@ python build.py web
 | 命令 | 产物或检查 |
 | --- | --- |
 | `python -m unittest discover -s tests -v` | 快速检查 YAML 及其与建模代码的连接 |
-| `python build.py check` | 生成几何并检查两种精度下的楼梯、门槛、净空和导览路线 |
+| `python build.py check` | 生成几何并检查楼梯、导览、房间净空与两种精度下的室内穿插 |
 | `python build.py model` | 完成上述检查并导出 GLB |
 | `python build.py web` | 同时导出 GLB 和离线 HTML |
 | `python build.py godot` | 生成 Godot 编译输入，需要额外安装 numba |

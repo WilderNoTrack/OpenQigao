@@ -23,7 +23,7 @@ def main():
                     "--bundle", "--minify", "--target=es2022", "--format=iife",
                     "--legal-comments=inline", f"--outfile={bundle}"], cwd=HERE, check=True)
     cameras = json.loads((BUILD / "cameras.json").read_text("utf8"))
-    data = {"names": [c["name"][3:] for c in cameras],
+    data = {"names": [c["name"].split(" ", 1)[1] for c in cameras],
             "routes": json.loads((HERE / "routes.json").read_text("utf8"))}
     html = (HERE / "index.template.html").read_text("utf-8-sig")
     html = html.replace("/*STYLE*/", (HERE / "site.css").read_text("utf8"))

@@ -58,7 +58,7 @@ for route in routes:
    if obj:errors.append([title,a.tolist(),'segment',dh,obj])
  rows.append({'name':title,'samples':len(points),'rays':nchecks-nc,'errors':len(errors)-n})
  print(rows[-1],flush=True)
-form='glb' if glb else 'blend'
+form='glb' if glb else ('lite' if 'lite' in sys.argv else 'blend')
 out={'file':form,'app':bpy.app.version_string,'rays':nchecks,'points':sum(r['samples'] for r in rows),'paths':rows,'errors':len(errors),'examples':errors[:35]}
 (build/('check-saved-'+form+'.json')).write_text(json.dumps(out,ensure_ascii=False,indent=2),'utf8')
 print(form,nchecks,'rays against',len(cache),'meshes',len(errors),'errors',errors[:2])

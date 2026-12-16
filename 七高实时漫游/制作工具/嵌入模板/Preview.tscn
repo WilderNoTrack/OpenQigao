@@ -7,9 +7,9 @@
 [node name="Campus" parent="." instance=ExtResource("1_site")]
 [node name="Daylight" parent="." instance=ExtResource("2_light")]
 [node name="Camera3D" type="Camera3D" parent="."]
-position=Vector3(-182.6,2.1,70.0)
-rotation_degrees=Vector3(5.78,0,0)
+position=Vector3(-286.736,14.493,16.714)
+rotation_degrees=Vector3(-2.88566,175.47653,0)
 current=true
 near=0.061
 far=1950
-fov=38.72
+fov=56.36

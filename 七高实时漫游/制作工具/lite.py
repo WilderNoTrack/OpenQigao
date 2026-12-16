@@ -22,8 +22,16 @@ else:
     campus.create()
     sc=bpy.context.scene
     sc.name='七高 · 流畅编辑'
-    sc.frame_set(2)
-    cam=sc.camera=next(m.camera for m in sc.timeline_markers if m.frame==2)
+    sc.frame_set(103)
+    cam=sc.camera=next(m.camera for m in sc.timeline_markers if m.frame==103)
+    # Keep the near shots in the default view, show the rest for final rendering.
+    # This is a file-local view layer flag, the shared furniture meshes remain in the file.
+    def simplify(layer):
+        name=layer.name
+        if name[-1:]=='F' and ' · ' in name:
+            layer.hide_viewport=name not in ('芙蓉书院 · 1F','子云书院 · 3F','含章楼 · 1F','含章楼 · 2F','毓秀苑 · 2F')
+        for child in layer.children:simplify(child)
+    simplify(bpy.context.view_layer.layer_collection)
     for ob in bpy.data.objects:
         if ob.type in ('CAMERA','LIGHT'):
             ob.hide_set(True)
@@ -46,10 +54,10 @@ else:
     notes=bpy.data.texts.get('阅读我｜机位目录')
     content=notes.as_string()
     notes.clear()
-    notes.write('流畅编辑版    ·    独立副本\n\n树木、灌丛和墙藤使用轻量网格。要看精细叶片，请打开原修订版。\n'
+    notes.write('流畅编辑版    ·    独立副本\n\n在第 25 集合里打开某层的眼睛可显示该层家具。默认只显示五个示例楼层的陈设。所有楼层的家具仍可渲染。\n树木、灌丛和墙藤使用轻量网格。精细版保留逐叶植被。\n'
                 '打开后是透视视图。鼠标放在 3D 区域，Shift + \x60 进入行走导航，WASD 移动，鼠标转向，滚轮调速，左键确认，Esc 取消。\n'
                 '快捷键不对应时，按 F3 搜索“行走导航”或 Walk Navigation。\n'
                 '机位与灯光的小图标默认隐藏，按时间轴机位或 F12 渲染仍然有效。需要直接调整时可在大纲视图重新显示。\n\n'+content)
     bpy.context.view_layer.update()
     bpy.context.preferences.filepaths.save_version=0
-    bpy.ops.wm.save_as_mainfile(filepath=str(out/'成都七中高新校区_流畅编辑.blend'),compress=True)
+    bpy.ops.wm.save_as_mainfile(filepath=str(source.parent/'七高连廊_流畅编辑.blend'),compress=True)

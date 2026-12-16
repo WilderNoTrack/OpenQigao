@@ -60,6 +60,8 @@ jobs:
           path: |
             review/
             工作区/build/walkcheck.json
+            工作区/build/check-rooms-blender.json
+            工作区/build/volume-*.json
             工作区/build/glb_stats.json
           if-no-files-found: warn
           retention-days: 14

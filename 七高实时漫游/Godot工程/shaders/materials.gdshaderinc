@@ -2,6 +2,13 @@
 uniform sampler3D sky_grid : filter_linear, repeat_disable;
 uniform sampler2D detail_map : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float lightbox_energy : hint_range(0.0, 6.0) = 1.75;
+#ifndef BODY_GLASS
+#ifndef BODY_WATER
+uniform sampler3D room_volume : filter_linear, repeat_disable;
+uniform float room_shading : hint_range(0.0,1.0) = 1.0;
+uniform float window_brightness : hint_range(0.0,2.0) = 1.0;
+#endif
+#endif
 uniform float sky_mix : hint_range(0.0,1.0) = 1.0;
 varying vec3 world_pos;
 varying vec3 object_pos;
@@ -38,7 +45,7 @@ vec4 course(vec2 p, vec2 pitch, float offset, float gap, vec2 footprint) {
 }
 
 void fragment(){
-	int k=int(kind);
+	int k=int(kind)%64;
 	vec3 nw=normalize((INV_VIEW_MATRIX*vec4(NORMAL,0.)).xyz);
 	if (dot(NORMAL,VIEW)<0.) {
 		NORMAL=-NORMAL;
@@ -124,10 +131,36 @@ void fragment(){
 		EMISSION=albedo*(.064+.066*open);
 		AO=mix(.56,1.,visibility);
 	}
+	if(kind>63.0 && k!=20 && d<32.0){
+		bool study=kind<128.;
+		vec3 org=study?vec3(-4.2,-4.8,-.122):vec3(-2.16,-3.71,-.111);
+		vec3 span=study?vec3(8.4,9.6,4.08):vec3(4.32,7.42,3.52);
+		vec3 local=object_pos + (study?.081:.059)*normalize(local_n);
+		vec3 uvw=(vec3(local.x,-local.z,local.y)-org)/span;
+		uvw.z=clamp(uvw.z,.008,.992)*.5+(study?0.:.5);
+		vec2 gi=texture(room_volume,uvw).rg;
+		float weight=room_shading*(1.-smoothstep(22.,32.,d));
+		float occult=smoothstep(.17,.88,gi.r);
+		float nearwindow=gi.g*window_brightness;
+		// Modulate diffuse bounce under seats. Keep the bright patch at the opening
+		// in object space, so that it travels with the independently rotated room.
+		float form=.64+.43*occult;
+		albedo*=mix(1.,form,weight);
+		vec3 skylit=albedo*vec3(.88,.983,1.09)*(nearwindow*.52*occult);
+		EMISSION+=weight*skylit;
+		AO*=mix(1.,.69+.31*occult,weight);
+		SPECULAR=.4;
+	}
 #else
 	float rim=pow(clamp(1.-abs(dot(NORMAL,VIEW)),0.,1.),3.);
 	float alpha=k==26?.085:(k==27?.17:(k==25?.39:.285));
 	ALPHA=alpha+(.62-alpha)*rim;
+	if(k==28){
+		// Keep the glass nearly clear in the room and show the cool sky on distant elevations.
+		float fogged=smoothstep(8.,25.,length(VERTEX));
+		ALPHA=mix(.095+.32*rim,.968+.02*rim,fogged);
+		albedo=mix(albedo,vec3(.084,.146,.185),fogged);
+	}
 	rough=max(.066,rough*.73);
 	spec=.58;
 #endif

@@ -42,7 +42,7 @@ def cut(m,k,g):
     return dict(m,**{key:m[key][keep] for key in ['f','m','smooth']})
 d={};active=[];total=0
 for g,n,k,p,a,s,l in objects:
-    if l=='blender' or k.startswith('商品柜') or '单元床架' in k:continue
+    if l=='blender' or detail_key(k) or k.startswith('商品柜') or '单元床架' in k:continue
     if k not in d:d[k]=cut(meshes[k],k,g)
     m=d[k];f=m['f']
     if not len(f):continue

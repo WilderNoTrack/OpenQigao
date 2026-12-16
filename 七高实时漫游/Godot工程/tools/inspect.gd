@@ -29,8 +29,12 @@ func run(node):
 	var view=get_viewport()
 	print("ACTUAL OUTPUT ",view.get_texture().get_image().get_size(),"  viewport ",view.get_visible_rect().size," window ",get_window().size," HUD ",root.hud.size)
 	if args.has("--ui"):await interface_check()
+	if args.has("--rooms"):await rooms_check()
+	if args.has("--thumbs"):await room_atlas()
 	if args.has("--shots"):await shots()
 	if args.has("--bench"):await benchmark()
+	if args.has("--paired"):await paired()
+	if args.has("--route-shots"):await route_shots()
 	if args.has("--locations"):await locations()
 	if args.has("--atlas"):await make_atlas()
 	if args.has("--extra"):await review()
@@ -77,10 +81,10 @@ func interface_check():
 	press(KEY_M)
 	await stable(5)
 	image("map")
-	check(root.panel==1 and root.hud.hit_list.size()==22,"open map")
-	click(x+875+196,y+44)
+	check(root.panel==1 and root.hud.hit_list.size()==root.hud.PICKS.size(),"open map")
+	click(x+875+155,y+44)
 	await stable(3)
-	check(root.hud.hit_list.size()==99,"all 99 spots")
+	check(root.hud.hit_list.size()==root.tour.spots.size(),"all spots")
 	root.hud.search.grab_focus()
 	root.hud.search.text="宿舍"
 	root.hud.update_query("宿舍")
@@ -96,10 +100,10 @@ func interface_check():
 	press(KEY_ESCAPE)
 	press(KEY_M)
 	await stable(4)
-	click(x+875+381,y+43)
+	click(x+875+272,y+43)
 	await stable(3)
 	image("routes")
-	check(root.hud.hit_list.size()==14 and root.hud.tab==2,"route tab")
+	check(root.hud.hit_list.size()==root.tour.walks.size() and root.hud.tab==2,"route tab")
 	click(x+875+111,y+187)
 	await stable(3)
 	check(root.route.active,"start route")
@@ -130,6 +134,36 @@ func interface_check():
 	check(root.index==78 and root.panel==0,"map pin")
 	press(KEY_3)
 	check(root.index==73,"teleport")
+	press(KEY_L)
+	check(root.index==103 and root.walking,"terrace")
+	press(KEY_U)
+	await stable(4)
+	check(root.hud.tab==3 and root.hud.hit_list.size()==root.lighting.interiors.room_count,"room panel")
+	root.hud.update_query("芙蓉书院三楼")
+	check(root.hud.hit_list.size()==13,"floor text")
+	root.hud.update_query("毓秀 2F")
+	check(root.hud.hit_list.size()==44,"floor number")
+	root.hud.update_query("含章207")
+	check(root.hud.hit_list.size()==1,"room without space")
+	root.hud.search.text="含章 207"
+	root.hud.update_query("含章 207")
+	await stable(3)
+	image("lookup")
+	check(root.hud.hit_list.size()==1,"room code")
+	root.hud.choose_first()
+	await stable(4)
+	check(root.room_id>=0 and root.walking,"inside")
+	var first:int=root.room_id
+	press(KEY_PAGEDOWN)
+	check(root.room_id==first+1 and root.walking,"next room")
+	press(KEY_PAGEUP)
+	check(root.room_id==first and root.walking,"previous room")
+	press(KEY_HOME)
+	check(root.room_id==first,"return to current room")
+	press(KEY_J)
+	check(root.index==8 and root.walking and root.room_id<0,"classroom")
+	press(KEY_N)
+	check(root.index==23 and root.walking,"dormitory")
 	press(KEY_6)
 	press(KEY_T)
 	await stable(8)
@@ -181,8 +215,8 @@ func shots():
 
 func locations():
 	root.quiet=true
-	var canvas:=Image.create(1800,1188,false,Image.FORMAT_RGB8)
-	for i in range(1,100):
+	var canvas:=Image.create(1800,108*ceili(root.tour.spots.size()/9.),false,Image.FORMAT_RGB8)
+	for i in range(1,root.tour.spots.size()+1):
 		root.move_to(i)
 		await stable(6)
 		var piece:=get_viewport().get_texture().get_image()
@@ -201,7 +235,7 @@ func locations():
 			check(root.cam.position.is_finite() and root.cam.basis.is_finite(),"smooth turn "+str(id))
 			if i%30==0:await stable(2)
 		check(root.route.distance>=root.route.length-.001,"route "+str(id))
-	print("99 spots, 14 route endings validated, ",failed," errors")
+	print(root.tour.spots.size()," spots, ",root.tour.walks.size()," route endings validated, ",failed," errors")
 
 func benchmark():
 	root.open_panel(0)
@@ -214,7 +248,11 @@ func benchmark():
 		root.set_quality(int(mode))
 		root.lighting.apply_time(0)
 		var total:Array[float]=[]
-		for i in [2,31,76,78,7,1]:
+		var scenes:Array=[2,31,76,78,7,1]
+		if root.args.has("--cases"):
+			scenes.clear()
+			for entry in root.args["--cases"].split(","):scenes.append(int(entry))
+		for i in scenes:
 			root.move_to(i)
 			if i in [2,31,76,78]:root.toggle_walk()
 			await stable(36)
@@ -229,6 +267,7 @@ func benchmark():
 				points.append((now-t)*.001)
 				t=now
 			report(mode+"_"+str(i),points)
+			print("DRAW ",mode,"_",i," batches=",RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)," triangles=",RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)," detail=",root.lighting.interiors.count,"/",root.lighting.interiors.total)
 			total.append_array(points)
 		report(mode+"_all",total)
 		print("VRAM MiB ",snappedf(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED)/1048576.,.1))
@@ -255,9 +294,9 @@ func make_atlas():
 	print("map ",bird.get_size()," ",error_string(bird.save_png(atlas_path.path_join("map.png"))))
 	root.env.fog_enabled=true
 	root.cam.projection=Camera3D.PROJECTION_PERSPECTIVE
-	var collection:=Image.create(1800,1188,false,Image.FORMAT_RGB8)
+	var collection:=Image.create(1800,108*ceili(root.tour.spots.size()/9.),false,Image.FORMAT_RGB8)
 	var tile:=Vector2i(200,108)
-	for i in range(1,100):
+	for i in range(1,root.tour.spots.size()+1):
 		root.move_to(i)
 		for j in 7:await RenderingServer.frame_post_draw
 		var piece:Image=bird.duplicate() if i==33 else get_viewport().get_texture().get_image()
@@ -299,3 +338,179 @@ func review():
 	root.hud.notice("")
 	await stable(12)
 	image("guide")
+
+
+func route_shots():
+	root.open_panel(0)
+	root.quiet=true
+	for label in root.args["--route-shots"].split(","):
+		root.go_route(int(label)-1)
+		var count:=int(root.args.get("--count","9"))
+		for tick in count:
+			root.route.seek((tick+.38)/count)
+			root.apply_route()
+			await stable(9)
+			image("r%s-%02d"%[label,tick])
+
+func paired():
+	# Benchmark six timed, forward-moving interior, corridor and outdoor paths. Each
+	# pair has exactly the same raster, viewpoint, movement, furniture and lighting.
+	root.open_panel(0)
+	root.quiet=true
+	root.lighting.apply_time(0)
+	var frames:=int(root.args.get("--frames","200"))
+	var repetitions:=int(root.args.get("--repeat","1"))
+	var shots:=[[15,.236],[17,.255],[19,.89],[21,.932],[23,.117],[24,.908]]
+	if root.args.has("--sections"):
+		var keep:Array=[]
+		for it in shots:
+			if str(it[0]) in root.args["--sections"].split(","):keep.append(it)
+		shots=keep
+	if root.args.has("--poses"):
+		shots.clear()
+		for n in root.args["--poses"].split(","):shots.append([int(n),0.])
+	var reverse:=int(root.args.get("--reverse","0"))
+	var log:Dictionary={"gpu":RenderingServer.get_video_adapter_name(),"pixels":str(get_window().size),"frames":frames,"runs":[]}
+	for mode in root.args["--paired"].split(","):
+		root.set_quality(int(mode))
+		for repeat in repetitions:
+			var totals:Array=[[],[]]
+			for slot in shots.size():
+				var item:Array=shots[slot]
+				var which:int=item[0]
+				var on_path:bool=not root.args.has("--poses")
+				for order in 2:
+					var state:=(slot+repeat+order+reverse)%2
+					root.lighting.interiors.set_test_all(state==0)
+					if on_path:
+						root.go_route(which-1)
+						root.route.seek(item[1])
+						root.apply_route()
+					else:root.move_to(which)
+					var angle:Vector3=root.cam.rotation
+					await stable(26)
+					var values:Array[float]=[]
+					var triangles:=0
+					var draws:=0
+					var visible:=0
+					var then:=Time.get_ticks_usec()
+					for j in frames:
+						var u:=float(j)/maxi(1,frames-1)
+						if on_path:
+							root.route.distance=minf(root.route.length,float(item[1])*root.route.length+u*4.25)
+							root.route.rotation=root.route.aim(root.route.distance)
+							root.apply_route()
+						else:
+							root.cam.rotation=angle+Vector3(.042*sin(TAU*u),.233*sin(PI*2.*u),0)
+						await RenderingServer.frame_post_draw
+						var now:=Time.get_ticks_usec()
+						values.append((now-then)*.001)
+						then=now
+						triangles+=RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
+						draws+=RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+						visible+=root.lighting.interiors.count
+					totals[state].append_array(values)
+					log.runs.append({"mode":int(mode),"round":repeat,"id":which,"on_path":on_path,"optimized":bool(state),"draw_calls":draws/float(frames),"triangles":triangles/float(frames),"visible":visible/float(frames),"times":values.duplicate()})
+					report("pair_"+mode+"_"+str(state)+"_"+str(which),values)
+					if repeat==0 and root.args.has("--images"):
+						await stable(4)
+						image("p%s-%d-%d"%[mode,which,state])
+				write_record(log)
+			for flag in 2:
+				var values:Array[float]=[]
+				values.assign(totals[flag])
+				report("pair_"+mode+"_"+str(flag)+"_all",values)
+	root.lighting.interiors.set_test_all(false)
+
+func write_record(data:Dictionary):
+	var f:=FileAccess.open(out.path_join(prefix+".json"),FileAccess.WRITE)
+	f.store_string(JSON.stringify(data))
+	f.close()
+
+
+func rooms_check():
+	# Exercise the same jump handlers and the actual rendered instance lists used by U.
+	root.quiet=true
+	var inside=root.lighting.interiors
+	var labels:Dictionary={}
+	var total_layers:=0
+	var min_local:int=inside.total
+	var max_local:=0
+	var max_drift:=0.
+	var sum_local:=0
+	var shortest:=1.
+	var checked:=0
+	for i in inside.inventory.size():
+		var row:Dictionary=inside.inventory[i]
+		var label:String=row.label
+		check(not labels.has(label),"duplicate "+label)
+		labels[label]=true
+		root.drop_inside(i)
+		check(root.room_id==i and root.walking,"entrance "+label)
+		var center:Vector3=root.v(row.center)
+		var error:float=absf(root.ground.feet.y-center.y)
+		max_drift=maxf(max_drift,error)
+		check(error<.093,"ground "+label+" "+str(error))
+		var layers:=[0,0,0]
+		for group in inside.batches:
+			var view:MultiMeshInstance3D=group[0]
+			if not view.visible:continue
+			var data:MultiMesh=group[1]
+			for n in data.visible_instance_count:
+				var pos:=data.get_instance_transform(n).origin
+				if pos.distance_squared_to(center)<.001:
+					layers[int(group[3])]+=1
+					total_layers+=1
+		check(layers==([1,1,1] if row.kind=="教室" else [2,1,1]),"interior "+label+" "+str(layers))
+		min_local=mini(min_local,inside.count)
+		max_local=maxi(max_local,inside.count)
+		sum_local+=inside.count
+		var target:Vector3=root.v(row.walk[4] if row.kind=="教室" else row.walk[2])
+		var heading:Vector3=target-root.ground.feet
+		heading.y=0.
+		var was:Vector3=root.ground.feet
+		root.ground.advance(heading.normalized()*.76)
+		var distance:=was.distance_to(root.ground.feet)
+		shortest=minf(shortest,distance)
+		check(distance>.7,"step "+label+" "+str(distance))
+		if i%64==0:await stable(2)
+		checked+=1
+	print("ROOM LOAD rooms=",checked," labels=",labels.size()," layers=",total_layers," range=",min_local,"-",max_local," average=",snappedf(sum_local/float(checked),.01)," drift=",max_drift," shortest=",shortest," errors=",failed)
+	for i in [8,23,100,101,102,103,104,105,106,109,110,111,112,113,114,115,116]:
+		root.move_to(i)
+		var at:Vector3=root.cam.position
+		root.toggle_walk()
+		check(root.walking and absf(at.y-root.ground.feet.y-1.59)<.53,"camera landing "+str(i)+" offset "+str(at.y-root.ground.feet.y))
+	print("JUMP TEST errors ",failed)
+
+
+func room_atlas():
+	root.open_panel(0)
+	root.quiet=true
+	root.lighting.apply_time(0)
+	var n:int=root.lighting.interiors.inventory.size()
+	var bounds:=Vector2i(150,81)
+	var columns:=25
+	var board:=Image.create(columns*bounds.x,ceili(float(n)/columns)*bounds.y,false,Image.FORMAT_RGB8)
+	var ticks:=int(root.args.get("--settle","4"))
+	var preview:bool=root.args.has("--test-rooms")
+	var lineup:Array=[0,5,67,154,196,224,313,378,544,585,752,822] if preview else range(n)
+	for i in lineup:
+		root.drop_inside(i)
+		await stable(ticks)
+		check(root.walking and i==root.room_id,"landing "+str(i))
+		if preview:
+			image("unit%03d"%i)
+			continue
+		var cell:Image=get_viewport().get_texture().get_image()
+		var w:=cell.get_width()
+		var h:=mini(cell.get_height(),roundi(float(w)*bounds.y/bounds.x))
+		cell=cell.get_region(Rect2i(0,(cell.get_height()-h)/2,w,h))
+		cell.resize(bounds.x,bounds.y,Image.INTERPOLATE_LANCZOS)
+		cell.convert(Image.FORMAT_RGB8)
+		board.blit_rect(cell,Rect2i(Vector2i.ZERO,bounds),Vector2i(i%columns,i/columns)*bounds)
+		if i%100==0:print("Rooms rendered ",i+1)
+	if not preview:
+		var target:String=root.args["--thumbs"]
+		check(board.save_webp(target.path_join("rooms.webp"),true,.859)==OK,"room previews")
+		print("Room previews ", n, " ", board.get_size())

@@ -56,4 +56,10 @@ def courses(pool):
  route('知辛堂 · 二层室外楼梯',[25],part('知辛堂 二层室外楼梯'))
  route('知辛堂 · 中庭上楼',[97],part('知辛堂 第1层梯段')[:-14],part('知辛堂 第2层梯段'))
  route('博雅楼 · 走进西门',[98,19,20,21],part('博雅楼 西门前台阶'))
+ import geometry,json
+ from walkdesign import academy_paths
+ rooms=json.loads((geometry.build/'rooms.json').read_text('utf8'))
+ for title,frames,leg in academy_paths(rooms):route(title,frames,leg)
+ from dormpaths import routes as dorm_paths
+ for title,frames,leg in dorm_paths(rooms):route(title,frames,leg)
  return result

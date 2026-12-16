@@ -69,7 +69,7 @@ def barriers():
   p=arc(*center,r,a,b,4)
   for u,v in zip(p,p[1:]):side(u,v)
  with mesh('校门侧屋与通道'):
-  with at(-119.99,157.13,0,164.4):gatehouse(8.44,5.47)
+  with at(-119.358,157.13,0,164.4):gatehouse(7.18,5.02)
   for y in [33,55]:
    with at(-352.95,y,0,-90):gatehouse(7.5,6.67)
   slab('road',-113.56,154.11,-105.44,174.11,.032)
