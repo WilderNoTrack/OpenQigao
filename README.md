@@ -1,10 +1,10 @@
 # OpenQigao · 七高三维校园
 
-[下载离线网页](https://github.com/WilderNoTrack/OpenQigao/releases/latest/download/OpenQigao.html) · [下载 GLB 模型](https://github.com/WilderNoTrack/OpenQigao/releases/latest/download/OpenQigao.glb) · [提交 Issue](https://github.com/WilderNoTrack/OpenQigao/issues/new/choose) · [用 AI 参与建模](CONTRIBUTING.md#用-ai-修改模型) · [Fork 项目](https://github.com/WilderNoTrack/OpenQigao/fork)
+**[▶ 在 B 站看《朝夕 · 盛安街六六六号》](https://www.bilibili.com/video/BV1AammzCEGK/)** · [下载离线网页](https://github.com/WilderNoTrack/OpenQigao/releases/latest/download/OpenQigao.html) · [下载 GLB 模型](https://github.com/WilderNoTrack/OpenQigao/releases/latest/download/OpenQigao.glb) · [提交 Issue](https://github.com/WilderNoTrack/OpenQigao/issues/new/choose) · [用 AI 参与建模](CONTRIBUTING.md#用-ai-修改模型) · [Fork 项目](https://github.com/WilderNoTrack/OpenQigao/fork)
 
 **你还记得从校门走到教室的那条路吗？** OpenQigao 用 Python 重建成都七中高新校区。你可以在 99 个机位和 14 条导览路线里寻找熟悉的角落，也可以和我们一起把它改得更像你记忆中的七高。
 
-![从校门沿树阵望向明德楼，清晨的光落在台阶和草坪上](docs/gallery/mingde.jpg)
+[![从校门沿树阵望向明德楼，点击前往 B 站观看《朝夕 · 盛安街六六六号》](docs/gallery/mingde.jpg)](https://www.bilibili.com/video/BV1AammzCEGK/)
 
 ## 一起把七高建得更像
 
@@ -30,7 +30,7 @@
 
 ## 七高的一天
 
-以下画面取自用本项目三维模型拍摄的短片《朝夕》。点击图片可查看 4K 原图。
+以下画面取自用本项目三维模型拍摄的短片[《朝夕 · 盛安街六六六号》](https://www.bilibili.com/video/BV1AammzCEGK/)。点击下方图片可查看 4K 原图。
 
 | 芙蓉书院 · 走过中庭 | 墨池图书馆 · 沿书墙拾级而上 |
 | :---: | :---: |
