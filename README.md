@@ -1,16 +1,53 @@
 # OpenQigao · 七高三维校园
 
-[下载离线网页](https://github.com/WilderNoTrack/OpenQigao/releases/latest/download/OpenQigao.html) · [下载 GLB 模型](https://github.com/WilderNoTrack/OpenQigao/releases/latest/download/OpenQigao.glb) · [报告建模问题](https://github.com/WilderNoTrack/OpenQigao/issues/new?template=model.yml) · [参与共建](CONTRIBUTING.md)
+[下载离线网页](https://github.com/WilderNoTrack/OpenQigao/releases/latest/download/OpenQigao.html) · [下载 GLB 模型](https://github.com/WilderNoTrack/OpenQigao/releases/latest/download/OpenQigao.glb) · [提交 Issue](https://github.com/WilderNoTrack/OpenQigao/issues/new/choose) · [用 AI 参与建模](CONTRIBUTING.md#用-ai-修改模型) · [Fork 项目](https://github.com/WilderNoTrack/OpenQigao/fork)
 
-![校园鸟瞰、明德楼、曦园水榭、书院、图书馆和体育馆的模型渲染](docs/campus.jpg)
+**你还记得从校门走到教室的那条路吗？** OpenQigao 用 Python 重建成都七中高新校区。你可以在 99 个机位和 14 条导览路线里寻找熟悉的角落，也可以和我们一起把它改得更像你记忆中的七高。
 
-从南门到明德楼，或沿着弯曲的石板路走进舞东风。OpenQigao 用 Python 重建成都七中高新校区，提供 **99 个机位和 14 条导览路线**。欢迎学生、校友和建模爱好者一起核对校园细节。这是社区项目，与学校没有官方隶属关系。
+![从校门沿树阵望向明德楼，清晨的光落在台阶和草坪上](docs/gallery/mingde.jpg)
+
+## 一起把七高建得更像
+
+**欢迎用 Codex、Claude Code 等 AI 工具直接修改模型，提交 Pull Request（PR）。小改动可以直接提 PR，无需先开 Issue。**
+
+| 你想做什么 | 从这里开始 |
+| --- | --- |
+| 记得某处不一样，想告诉大家 | [提 Issue](https://github.com/WilderNoTrack/OpenQigao/issues/new?template=model.yml)，写下地点、差异和大致年份。只提供线索也很有用。 |
+| 想自己动手，或让 AI 帮忙改 | [Fork 一份仓库](https://github.com/WilderNoTrack/OpenQigao/fork)，在自己的分支修改、预览，再[提交 PR](https://github.com/WilderNoTrack/OpenQigao/compare)。维护者审核合并后，大家就能在主分支拿到更新。 |
+| 想接手别人发现的问题 | 浏览[已有 Issue](https://github.com/WilderNoTrack/OpenQigao/issues)，在下面留言认领，改好后在 PR 中关联它。 |
+
+例如，想核对舞东风的入口，可以把下面这段话交给能读取仓库的 AI，补上自己的观察。
+
+> 请先读 AGENTS.md 和 CONTRIBUTING.md，查看 80、96 号机位。我的观察是【填写年份、位置差异和依据】。先检查舞东风的 YAML 配置和门前弯道的关系。证据不足时请指出还需要确认什么，不要猜尺寸。修改后运行通行检查，给我看同机位前后对比，并起草 PR 说明。
+
+[完整的 AI 协作步骤](CONTRIBUTING.md#用-ai-修改模型) · [不装开发工具，直接在网页改参数](CONTRIBUTING.md#在-github-网页改一个参数)
 
 ## 先逛一圈
 
 下载 [OpenQigao.html](https://github.com/WilderNoTrack/OpenQigao/releases/latest/download/OpenQigao.html)，用启用 WebGL 2 的 Chrome 或 Edge 打开。浏览时无需联网。按左右键切换机位，拖动旋转，滚轮缩放。选择「漫游」用 WASD 移动，选择「沿路查看」体验已检查的动线。
 
 发现差异时，点「反馈此处」打开 GitHub 表单。写清看到的差异和大致年份即可，也可以[直接提交 Issue](https://github.com/WilderNoTrack/OpenQigao/issues/new/choose)。请勿提交可识别个人的信息和未授权影像。
+
+## 七高的一天
+
+以下画面取自用本项目三维模型拍摄的短片《朝夕》。点击图片可查看 4K 原图。
+
+| 芙蓉书院 · 走过中庭 | 墨池图书馆 · 沿书墙拾级而上 |
+| :---: | :---: |
+| [![晨光中的芙蓉书院中庭与连廊](docs/gallery/furong.jpg)](docs/gallery/furong.jpg) | [![墨池书墙、木阶和靠窗的书架](docs/gallery/library.jpg)](docs/gallery/library.jpg) |
+| **操场 · 跑道转弯处** | **体育馆 · 篮球落地前** |
+| [![足球场边的红色跑道与远处的教学楼](docs/gallery/track.jpg)](docs/gallery/track.jpg) | [![体育馆木地板上方弹起的篮球](docs/gallery/gym.jpg)](docs/gallery/gym.jpg) |
+| **曦园 · 柳枝垂到水面** | **长廊 · 石桥旁的晚照** |
+| [![从水面望向曦园的垂柳、睡莲和长廊](docs/gallery/pond.jpg)](docs/gallery/pond.jpg) | [![白色拱桥旁的花窗与亭檐](docs/gallery/bridge.jpg)](docs/gallery/bridge.jpg) |
+| **西门 · 斜阳穿过树阵** | **明德楼 · 放学以后** |
+| [![西门林荫路上被夕阳拉长的树影](docs/gallery/west.jpg)](docs/gallery/west.jpg) | [![暮色中的明德楼和渐暗的校园主路](docs/gallery/dusk.jpg)](docs/gallery/dusk.jpg) |
+
+<details>
+<summary>展开校园鸟瞰与更多建筑细节</summary>
+
+![校园鸟瞰、明德楼、曦园水榭、书院、图书馆和体育馆的模型渲染](docs/campus.jpg)
+
+</details>
 
 ## 从一处小修改开始
 
@@ -48,6 +85,8 @@ python build.py web
 完整流程见 [建模与 Blender](七高校园模型/建模源文件/README.md)、[Godot 漫游](七高实时漫游/制作工具/README.md) 和 [影片镜头工程](cinema/README.md)。[贡献指南](CONTRIBUTING.md) 介绍机位对照和提交方法。
 
 ## 资料与授权
+
+OpenQigao 由社区维护，与学校没有官方隶属关系。
 
 [参考资料及估算范围](docs/references.md) · [代码 MIT](LICENSE) · [原创模型 CC BY-NC 4.0](LICENSE-MODEL.md)
 

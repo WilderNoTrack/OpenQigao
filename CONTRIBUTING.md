@@ -1,4 +1,31 @@
-# 一起修正七高
+# 一起更新七高
+
+**Issue 用来报告问题或讨论方案，Pull Request（PR）用来提交实际修改。** 一处有依据的修正可以直接提 PR。重建整栋楼、调整全校比例，或不同年份的资料互相矛盾时，建议先在 Issue 里商量。已有相关 Issue 就在原帖留言，避免重复劳动。
+
+## 用 AI 修改模型
+
+不熟悉 Python 也可以参与。你提供对校园的记忆和判断，AI 可以帮你定位代码、修改、运行检查和整理 PR。最后请亲自核对画面与改动。
+
+1. [Fork OpenQigao](https://github.com/WilderNoTrack/OpenQigao/fork) 到自己的 GitHub 账号。用 GitHub Desktop 或 AI 编程工具克隆**自己的副本**，打开仓库根目录。已有副本时先同步上游 main。
+2. 从最新 main 建一个分支，例如 `fix/wudongfeng-entrance`。把下方提示词里的括号内容换成你的观察。AI 无法直接看网页时，可以提供对应机位的模型截图。
+3. 看修改前后的同一机位，检查附近的路、墙和门是否衔接。复核文件列表，只提交相关源码和配置。请把对比图放在 PR 描述里。
+4. 将分支提交并推送到自己的 Fork，打开[上游仓库的比较页面](https://github.com/WilderNoTrack/OpenQigao/compare)，选择跨 Fork 比较。目标选 `WilderNoTrack/OpenQigao` 的 `main`，来源选自己 Fork 里的修改分支，然后点 **Create pull request**。
+5. 在 PR 里写明依据、年份、机位和测试结果。有对应 Issue 时可写 `Closes #编号`。收到反馈后继续往同一分支推送，原 PR 会跟着更新。维护者合并后主分支生效，离线下载版随下一次发布更新。
+
+### 可以复制给 AI 的提示词
+
+```text
+请先读仓库根目录的 AGENTS.md 和 CONTRIBUTING.md，再检查当前分支和未提交的改动。
+我想修正【地点和机位】，观察年份为【年份】，差异和依据是【描述或公开链接】。
+请先定位相关 YAML、Python 模块和受影响的路线，说明修改方案。
+没有可靠尺寸时先列出不确定之处，不要把推测当实测。
+只修改这一处的源文件，保留我已有的改动，不直接编辑导出的模型。
+用相同的字体和机位保存修改前后截图，运行相关测试。
+列出变更文件、实际通过和未运行的检查，起草中文 PR 标题和说明。
+等我看完差异后再提交或推送。
+```
+
+以舞东风为例，[入口中心](campus/生活区/舞东风.yaml)会影响门洞和门前弯道。先看 **80 号机位**的门面，再用 **96 号机位**看石板路是否接上。自动预览只覆盖 01、78、80，96 号需要单独核对。如果本地缺少环境，在 PR 中说明，方便其他贡献者复核。
 
 ## 只反馈也能参与
 
@@ -10,7 +37,7 @@
 
 1. 打开 [舞东风配置](campus/生活区/舞东风.yaml)，点击铅笔编辑，按 GitHub 提示创建自己的副本和分支。
 2. 修改有依据的数字，保留字段名、英文冒号和空格。单位为米。面对店铺时，入口中心相对正立面中心向右为正。通行宽度须大于零且小于门框宽度。
-3. 提交 Pull Request，写明机位、观察年份、理由和关联 Issue。一次修改一个主题。维护者会结合实景依据、同机位截图与路线检查审核。
+3. 提交 Pull Request，写明机位、观察年份和修改理由。有相关 Issue 时附上链接。一次修改一个主题。维护者会结合实景依据、同机位截图与路线检查审核。
 4. 在 PR 的 Checks 里打开 Campus 运行记录，下载 `campus-review`。其中 `before` 和 `after` 分别是合并前及预期合并后的 01、78、80 号机位。其他机位请自行附图或请维护者协助。来自外部贡献者的工作流可能需维护者先批准运行。
 
 ## 在本地改建筑或漫游
@@ -27,7 +54,10 @@ python build.py web
 ```sh
 python -m pip install playwright
 python -m playwright install chromium
-python tools/preview.py --views 12 56 --out 工作区/after
+python tools/preview.py --views 80 96 --out 工作区/before
+# 修改 YAML 后重新构建，再截取相同视角
+python build.py web
+python tools/preview.py --views 80 96 --out 工作区/after
 ```
 
 调整楼梯、入口或道路时，同步检查相邻墙面、门扇和 `courses.py` 的动线。涉及碰撞或 Godot 资源时按[实时漫游说明](七高实时漫游/制作工具/README.md)重建并运行双向检查。自动检查只覆盖采样位置，仍需目视检查遮挡和穿模。
