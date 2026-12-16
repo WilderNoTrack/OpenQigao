@@ -1,0 +1,27 @@
+; 影院渲染工程，按帧采集，独立于实时漫游版
+config_version=5
+
+[application]
+config/name="七高 · 朝夕"
+config/features=PackedStringArray("4.7", "Forward Plus")
+run/main_scene="res://main.tscn"
+boot_splash/show_image=false
+
+[display]
+window/size/viewport_width=1152
+window/size/viewport_height=648
+window/dpi/allow_hidpi=true
+window/vsync/vsync_mode=0
+
+[rendering]
+renderer/rendering_method="forward_plus"
+lights_and_shadows/directional_shadow/size=8192
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=4
+textures/default_filters/anisotropic_filtering_level=4
+environment/ssao/quality=3
+environment/ssao/half_size=false
+environment/ssil/quality=3
+environment/ssil/half_size=true
+camera/depth_of_field/depth_of_field_bokeh_shape=2
+camera/depth_of_field/depth_of_field_bokeh_quality=3
+anti_aliasing/quality/msaa_3d=2

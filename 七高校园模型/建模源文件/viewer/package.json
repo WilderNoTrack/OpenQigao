@@ -1,0 +1,9 @@
+{
+  "name": "openqigao-viewer",
+  "version": "1.0.0",
+  "dependencies": {
+    "esbuild": "0.25.12",
+    "three": "0.170.0"
+  },
+  "private": true
+}

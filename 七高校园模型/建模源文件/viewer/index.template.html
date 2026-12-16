@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#17384a">
+<title>OpenQigao · 成都七中高新校区 3D 校园</title>
+<style>/*STYLE*/</style>
+<body>
+<main id="app" data-mode="orbit">
+ <section id="view" aria-label="三维校园" tabindex="0">
+  <div id="stage"><div id="fallback" hidden></div></div>
+  <div id="labels"></div>
+  <div id="align" hidden></div>
+ </section>
+ <div class="topbar">
+  <button id="home" title="回到七高全景" aria-label="回到七高全景">
+   <svg viewBox="0 0 56 54" aria-hidden="true">
+    <path d="M1 9h54M5 13h46M9 16v24m38-24v24M20 38V23q8-8 16 0v15M10 18h7v22h-7zM39 18h7v22h-7zM3 43h50M1 47h54M20 5h16"/>
+    <path d="M13.5 21v10m29-10v10" stroke-dasharray=".45 3.7" stroke-width="2.5"/>
+    <path d="M25 23v15m6-15v15m-11-9h16" opacity=".8" stroke-width="1.2"/>
+   </svg>
+   <span><strong>成都七中<em>高新校区</em></strong><small>盛安街 666 号 <i></i> 三维校园</small></span>
+  </button>
+  <nav class="modes" aria-label="查看方式">
+   <button data-mode="orbit" aria-pressed="true"><i data-i="box"></i>沙盘</button>
+   <button data-mode="walk"><i data-i="walk"></i>漫游</button>
+  </nav>
+  <div class="actions">
+   <button id="study" title="在 GitHub 反馈此机位" aria-label="反馈此机位"><i data-i="pin"></i><span>反馈此处</span></button>
+   <button id="help" aria-label="操作说明" title="操作说明"><i data-i="info"></i><span>操作说明</span></button>
+   <button id="full" class="icon" aria-label="切换全屏" title="切换全屏"><i data-i="full"></i></button>
+  </div>
+ </div>
+ <aside class="tools" id="tools">
+  <button id="compass" title="北向正俯视" aria-label="北向正俯视"><svg viewBox="0 0 68 68">
+    <circle cx="34" cy="34" r="30" fill="#fcffff" fill-opacity=".94" stroke="#c2d3d6"/>
+    <circle cx="34" cy="34" r="25" fill="none" stroke="#496e7b" opacity=".4" stroke-width="3" stroke-dasharray=".84 5.704"/>
+    <g id="needle"><path fill="#a8422e" d="M34 19l7 19-7-3-7 3z"/><path fill="#284c60" d="M34 53l-7-15 7 3 7-3z"/><text x="34" y="16" text-anchor="middle">N</text></g>
+  </svg></button>
+  <div class="buttons">
+   <button id="labelsBtn" title="地名标注" aria-label="地名标注" aria-pressed="false"><i data-i="pin"></i></button>
+   <button id="trees" title="树木与藤蔓" aria-label="树木与藤蔓" aria-pressed="true"><i data-i="tree"></i></button>
+   <button id="shadow" title="日照阴影" aria-label="日照阴影" aria-pressed="true"><i data-i="sun"></i></button>
+  </div>
+  <div class="buttons">
+   <button id="plus" title="放大" aria-label="放大"><i data-i="plus"></i></button>
+   <button id="minus" title="缩小" aria-label="缩小"><i data-i="minus"></i></button>
+   <button id="reset" title="复位此机位" aria-label="复位此机位"><i data-i="reset"></i></button>
+  </div>
+ </aside>
+ <div id="walkkeys" hidden>
+  <div class="pad"><button data-key="KeyW">↑</button><button data-key="KeyA">←</button><button data-key="KeyS">↓</button><button data-key="KeyD">→</button></div>
+  <div class="rise"><button data-key="KeyE">升</button><button data-key="KeyQ">降</button></div>
+ </div>
+ <div id="hint" role="status"></div>
+ <div class="dock" id="dock">
+  <div class="heading">
+   <button id="openlist" aria-expanded="false" aria-controls="list"><i data-i="index"></i>全部机位</button>
+   <button id="prev" class="icon" aria-label="上一个机位"><i data-i="prev"></i></button>
+   <div class="station"><small id="frame"></small><b id="location"></b></div>
+   <button id="next" class="icon" aria-label="下一个机位"><i data-i="next"></i></button>
+   <button id="routeBtn" hidden title="沿模型中的楼梯、门厅或小路查看"><i data-i="walk"></i><span>沿路查看</span></button>
+   <span id="tips">拖动旋转　滚轮缩放　右键平移　双击聚焦</span>
+   <button id="fold" class="icon" title="收起或展开预览" aria-label="收起或展开预览"><i data-i="down"></i></button>
+  </div>
+  <div id="film" aria-label="常用视角"></div>
+  <section id="trip" hidden aria-label="沿路查看">
+   <div class="pathHead">
+    <select id="paths" aria-label="选择路线"></select>
+    <span>拖动进度条前进，拖动画面转头</span>
+    <button id="endPath" title="回到机位"><i data-i="close"></i>退出路线</button>
+   </div>
+   <div class="pathSlider">
+    <button id="pathBack" class="icon" aria-label="退半米"><i data-i="prev"></i></button>
+    <button id="pathPlay" aria-label="开始行走">前进</button>
+    <button id="pathNext" class="icon" aria-label="进半米"><i data-i="next"></i></button>
+    <input type="range" id="pathSeek" min="0" max="1000" step="1" value="0" aria-label="沿路线移动">
+    <output id="pathDist" for="pathSeek"></output>
+   </div>
+  </section>
+ </div>
+ <aside id="list" hidden>
+  <div class="row"><h2>选择机位</h2><button class="icon" id="closeList" aria-label="关闭机位列表"><i data-i="close"></i></button></div>
+  <label class="search"><i data-i="search"></i><input id="search" placeholder="按地点或编号查找" type="search" autocomplete="off"></label>
+  <div id="spots"></div>
+ </aside>
+ <dialog id="guide">
+  <div class="row"><h2>逛逛七高</h2><button class="icon" id="closeHelp" aria-label="关闭说明"><i data-i="close"></i></button></div>
+  <dl>
+   <dt>沙盘</dt><dd>拖动旋转，右键拖动平移，滚轮缩放。双击建筑即可聚焦。触屏上单指旋转，双指平移或缩放。</dd>
+   <dt>漫游</dt><dd>按住画面拖动转头，<kbd>W A S D</kbd> 移动，<kbd>Q</kbd> 降低，<kbd>E</kbd> 升高。按住 <kbd>Shift</kbd> 加速。可自由穿过墙面和楼板。</dd>
+   <dt>沿路查看</dt><dd>选中下方的「沿路查看」，可以进门或走楼梯。拖动进度条定位，用画面转头。按空格可前进或暂停，按左右键移动半米，按 Esc 回到机位。</dd>
+   <dt>反馈此处</dt><dd>在 GitHub 创建问题，自动填写当前机位。请注明观察年份，提交前检查隐私。</dd>
+   <dt>快捷操作</dt><dd>按 <kbd>←</kbd> <kbd>→</kbd> 切换机位，<kbd>R</kbd> 复位，<kbd>T</kbd> 隐藏树木，<kbd>H</kbd> 隐藏或显示工具栏，<kbd>Esc</kbd> 返回沙盘。</dd>
+  </dl>
+  <p>根据公开影像与手绘导览图重建。楼体尺寸、园林和室内布置均为估算。航拍来自 <a href="https://www.bilibili.com/video/BV1nnsf6cEpc" target="_blank" rel="noreferrer">空域视觉库</a>，地面视频来自 <a href="https://www.bilibili.com/video/BV15V411p7kc?t=563" target="_blank" rel="noreferrer">阿han街头</a>。两家超市的具体落位和舞东风店门暂按资料推测。模型由 WilderNoTrack 与 OpenQigao 贡献者制作，按 <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noreferrer">CC BY-NC 4.0</a> 授权，仅限非商业用途。浏览可离线使用，反馈需联网。</p>
+ </dialog>
+ <section id="loading"><div>
+  <svg viewBox="0 0 54 39"><path d="M1 2h52M4 6h46M8 10v21m38-21v21M19 31V17q8-8 16 0v14M12 11v20m29-20v20M3 34h48M1 38h52"/></svg>
+  <h1>成都七中高新校区</h1>
+  <span id="status">正在打开三维校园</span><progress id="progress" value="6" max="100"></progress>
+ </div></section>
+</main>
+<script id="photos" type="application/json">__PICTURES__</script>
+<script id="packet" type="application/octet-stream">__PACK__</script>
+<script>/*SCRIPT*/</script>
+</body>
+</html>

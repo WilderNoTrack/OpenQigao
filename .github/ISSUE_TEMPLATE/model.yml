@@ -1,0 +1,25 @@
+name: 校园模型纠错
+description: 建筑位置、形状、颜色、陈设或校园变化
+title: "[建模] "
+body:
+  - type: input
+    id: spot
+    attributes:
+      label: 地点或机位编号
+      placeholder: 例如 80 舞东风，面对店铺时右侧
+    validations:
+      required: true
+  - type: textarea
+    id: difference
+    attributes:
+      label: 你看到的校园和模型有什么差别？
+      description: 可以附模型截图，描述应当如何修改。记不清的部分可以写“待确认”。
+    validations:
+      required: true
+  - type: textarea
+    id: basis
+    attributes:
+      label: 观察年份和依据
+      description: 可以写亲历回忆、公开资料链接或自己测量的尺寸。请勿上传未授权照片、人脸、姓名、车牌、个人行程或敏感设施信息。
+    validations:
+      required: true

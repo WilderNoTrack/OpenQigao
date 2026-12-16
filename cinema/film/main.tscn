@@ -1,0 +1,109 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="PackedScene" path="res://data/grounds.scn" id="1_ground"]
+[ext_resource type="Script" path="res://scripts/campus.gd" id="2_boot"]
+[ext_resource type="Shader" path="res://shaders/sky.gdshader" id="3_sky"]
+[ext_resource type="Texture2D" path="res://data/detail.res" id="4_cloud"]
+
+[ext_resource type="PackedScene" path="res://data/aerial.scn" id="5_air"]
+
+[sub_resource type="ShaderMaterial" id="SkyMaterial"]
+shader = ExtResource("3_sky")
+shader_parameter/cloud = ExtResource("4_cloud")
+shader_parameter/towards_sun = Vector3(0.39483,0.75471,0.52395)
+shader_parameter/horizon = Vector3(0.76,0.94,1.14)
+shader_parameter/zenith = Vector3(0.085,0.32,0.81)
+shader_parameter/lower = Vector3(0.28,0.26,0.22)
+shader_parameter/cloud_cover = 0.709
+
+[sub_resource type="Sky" id="CampusSky"]
+sky_material = SubResource("SkyMaterial")
+process_mode = 1
+radiance_size = 3
+
+[sub_resource type="Environment" id="Day"]
+background_mode = 2
+sky = SubResource("CampusSky")
+ambient_light_source = 3
+ambient_light_color = Color(0.78,0.852,1,1)
+ambient_light_sky_contribution = 0.81
+ambient_light_energy = 0.78
+reflected_light_source = 2
+tonemap_mode = 4
+tonemap_exposure = 0.805
+ssao_enabled = true
+ssao_radius = 1.24
+ssao_intensity = 2.6
+ssao_power = 1.45
+ssao_detail = 0.76
+ssao_light_affect = 0.24
+ssil_enabled = true
+ssil_radius = 3.2
+ssil_intensity = 0.62
+ssil_sharpness = 0.75
+glow_enabled = true
+glow_intensity = 0.29
+glow_strength = 0.8
+glow_bloom = 0.003
+glow_hdr_threshold = 1.58
+fog_enabled = true
+fog_light_color = Color(0.758, 0.841, 0.948, 1)
+fog_density = 0.00042
+fog_sun_scatter = 0.08
+fog_sky_affect = 0.06
+fog_aerial_perspective = 0.22
+adjustment_enabled = true
+adjustment_brightness = 1.0
+adjustment_contrast = 1.153
+adjustment_saturation = 1.03
+
+[sub_resource type="StandardMaterial3D" id="Plinth"]
+albedo_color = Color(0.59,0.63,0.63,1)
+roughness=0.97
+
+[sub_resource type="PlaneMesh" id="Boundary"]
+material = SubResource("Plinth")
+size=Vector2(4400,4400)
+
+[node name="Campus" type="Node3D"]
+script = ExtResource("2_boot")
+
+[node name="World" type="WorldEnvironment" parent="."]
+environment = SubResource("Day")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-49, 37, 0)
+light_color = Color(1,0.957,0.881,1)
+light_energy = 2.88
+light_angular_distance = 0.36
+shadow_enabled = true
+shadow_bias = 0.024
+shadow_normal_bias = 0.75
+shadow_blur = 1.08
+directional_shadow_mode = 2
+directional_shadow_split_1 = 0.08
+directional_shadow_split_2 = 0.23
+directional_shadow_split_3 = 0.49
+directional_shadow_blend_splits = true
+directional_shadow_max_distance = 144.0
+directional_shadow_fade_start = 0.83
+
+[node name="Grounds" parent="." instance=ExtResource("1_ground")]
+
+[node name="Overview" parent="." instance=ExtResource("5_air")]
+visible = false
+
+[node name="Base" type="MeshInstance3D" parent="."]
+position = Vector3(-150,-4.49,-64)
+cast_shadow = 0
+mesh = SubResource("Boundary")
+
+[node name="Eyes" type="Camera3D" parent="."]
+position=Vector3(-182.6,2.10,70.0)
+rotation_degrees=Vector3(5.78,0,0)
+current=true
+near=0.061
+far=1950
+fov=42.0
+
+[node name="Lights" type="Node3D" parent="."]

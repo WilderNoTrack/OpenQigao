@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://QigaoCampus/data/grounds.scn" id="1_ground"]
+[ext_resource type="PackedScene" path="res://QigaoCampus/data/aerial.scn" id="2_over"]
+[ext_resource type="Script" path="res://QigaoCampus/Campus.gd" id="3_script"]
+
+[node name="QigaoCampus" type="Node3D"]
+script = ExtResource("3_script")
+
+[node name="Grounds" parent="." instance=ExtResource("1_ground")]
+
+[node name="Overview" parent="." instance=ExtResource("2_over")]
+visible = false
+
+[node name="MingdeFront" type="Marker3D" parent="."]
+position=Vector3(-182.6,0.2,70)

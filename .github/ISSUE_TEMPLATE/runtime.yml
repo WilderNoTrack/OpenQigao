@@ -1,0 +1,22 @@
+name: 漫游或构建故障
+description: 反馈加载失败、碰撞、路线、显示或构建问题
+title: "[运行] "
+body:
+  - type: input
+    id: environment
+    attributes:
+      label: 系统、浏览器或工具版本及项目版本
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: 怎么复现？
+      description: 请写明机位、路线或执行的命令，以及预期与实际结果。
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: 截图或日志节选
+      description: 请先移除个人信息、绝对路径和密钥。
