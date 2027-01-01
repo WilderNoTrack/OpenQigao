@@ -10,9 +10,10 @@ export function createTour(world,tracks,go,state){
  tracks.forEach(({label},i)=>choose.add(new Option(String(i+1).padStart(2,'0')+'　'+label,i)))
  function point(s){
   const t=clamp(s,0,end),p=active.points
+  if(p.length===1)return p[0].slice()
   let a=0,b=dist.length-1
   while(b-a>1){const j=(a+b)>>1;if(dist[j]>t)b=j;else a=j}
-  const f=(t-dist[a])/(dist[b]-dist[a])
+  const span=dist[b]-dist[a],f=span>0?(t-dist[a])/span:0
   return p[a].map((v,k)=>v+(p[b][k]-v)*f)
  }
  function seek(t){
@@ -59,7 +60,7 @@ export function createTour(world,tracks,go,state){
  }
  function begin(id){
   const start=origin||state(),route=tracks[id]
-  if(!route)return
+  if(!route?.points?.length)return
   const index=route.frames.includes(start.idx)?start.idx:route.frames[0]
   go(index,'walk');origin=start;active=route;choose.value=id
   history.replaceState(null,'','#route'+(id+1))

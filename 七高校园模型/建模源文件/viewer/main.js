@@ -151,7 +151,11 @@ function ui(){
  $('#plus').onclick=()=>world?.zoom(1);$('#minus').onclick=()=>world?.zoom(-1)
  $('#help').onclick=()=>{showList(false);$('#guide').showModal()}
  $('#closeHelp').onclick=()=>$('#guide').close()
- $('#guide').onclick=e=>{if(e.target===$('#guide')&&e.offsetX<0)$('#guide').close()}
+ $('#guide').onclick=e=>{
+  if(e.target!==e.currentTarget)return
+  const r=e.currentTarget.getBoundingClientRect()
+  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.currentTarget.close()
+ }
  if(!document.fullscreenEnabled)$('#full').hidden=true
  $('#full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await site.requestFullscreen()}catch{tip('可通过浏览器菜单进入全屏')}}
  $('#fold').onclick=()=>{$('#dock').classList.toggle('folded');layout()}

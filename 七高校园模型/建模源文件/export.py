@@ -128,6 +128,7 @@ class Scene:
    else:x=x/np.linalg.norm(x)
    y=np.cross(z,x)
    q=Rotation.from_matrix(np.array([x,y,z]).T).as_quat().tolist()
+  cq=q
   ratio=16/9 if 'quaternion' in c else 1.6
   if c.get('ortho'):
    desc=dict(type='orthographic',orthographic=dict(xmag=c['ortho']/2,ymag=c['ortho']/2/ratio,znear=.09,zfar=3500))
@@ -136,7 +137,7 @@ class Scene:
    if c['shift']:
     theta=math.atan(c['shift']*36/c['lens'])
     rot_0=Rotation.from_quat(q)*Rotation.from_rotvec([theta,0,0])
-    cq=q;q=rot_0.as_quat().tolist()
+    q=rot_0.as_quat().tolist()
    desc=dict(type='perspective',perspective=dict(aspectRatio=ratio,yfov=2*math.atan(18/c['lens']/ratio),znear=.09,zfar=3500))
   desc['name']=c['name'];camid=len(self.meta['cameras'])
   self.meta['cameras'].append(desc)
@@ -160,7 +161,9 @@ class Scene:
   (build/'glb_stats.json').write_bytes(dumps(report))
   print('exported',report)
 def main():
- db=pickle.load((build/'campus.pkl').open('rb'));scene=Scene()
+ with (build/'campus.pkl').open('rb') as f:
+  db=pickle.load(f)
+ scene=Scene()
  slots=defaultdict(list)
  for g,name,k,pos,angle,s,lod in db['objects']:
   if lod=='blender':continue
